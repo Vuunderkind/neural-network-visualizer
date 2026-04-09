@@ -10,8 +10,23 @@ from chatbot import ChatBot
 app = Flask(__name__, static_folder='static')
 CORS(app)
 
-# ── Глобальный экземпляр чатбота ──────────────────────────
+# ── Глобальный экземпляр чатбота (MLP) ───────────────────
 bot = ChatBot()
+
+# ── GPT: загружаем если обучен ────────────────────────────
+_gpt_model     = None
+_gpt_tokenizer = None
+
+def _load_gpt_if_exists():
+    global _gpt_model, _gpt_tokenizer
+    if os.path.exists('gpt_model.json') and os.path.exists('gpt_tokenizer.json'):
+        try:
+            from transformer import GPT, CharTokenizer
+            _gpt_tokenizer = CharTokenizer.load('gpt_tokenizer.json')
+            _gpt_model     = GPT.load('gpt_model.json')
+            print("  GPT модель загружена.")
+        except Exception as e:
+            print(f"  GPT не загружен: {e}")
 
 # ─────────────────────────────────────────────────────────
 # ИНИЦИАЛИЗАЦИЯ: загрузка или обучение модели
@@ -106,6 +121,74 @@ def vocabulary():
 
 
 # ─────────────────────────────────────────────────────────
+# GPT ENDPOINTS
+# ─────────────────────────────────────────────────────────
+
+@app.route('/api/gpt/info', methods=['GET'])
+def gpt_info():
+    """Информация о GPT модели"""
+    if _gpt_model is None:
+        return jsonify({'available': False, 'message': 'GPT не обучен. Запусти train_gpt.py'})
+    m = _gpt_model
+    with open('gpt_history.json', 'r', encoding='utf-8') as f:
+        hist = json.load(f)
+    return jsonify({
+        'available':   True,
+        'params':      m.count_params(),
+        'vocab_size':  m.vocab_size,
+        'd_model':     m.d_model,
+        'n_heads':     m.n_heads,
+        'n_layers':    m.n_layers,
+        'd_ff':        m.d_ff,
+        'context_len': m.context_len,
+        'loss_history': hist.get('loss', [])[::5],
+    })
+
+
+@app.route('/api/gpt/generate', methods=['POST'])
+def gpt_generate():
+    """Генерация текста трансформером."""
+    if _gpt_model is None:
+        return jsonify({'error': 'GPT модель не загружена. Запустите train_gpt.py'}), 503
+
+    data        = request.get_json(force=True)
+    prompt      = data.get('prompt', '\n')
+    max_new     = min(int(data.get('max_new', 200)), 400)
+    temperature = float(data.get('temperature', 0.8))
+    top_k       = int(data.get('top_k', 40))
+    detailed    = bool(data.get('detailed', False))
+
+    try:
+        prompt_ids = _gpt_tokenizer.encode(prompt)
+        if not prompt_ids:
+            prompt_ids = [0]
+
+        if detailed:
+            ids, steps = _gpt_model.generate_detailed(
+                prompt_ids, max_new=max_new, temperature=temperature, top_k=top_k)
+            generated = _gpt_tokenizer.decode(ids[len(prompt_ids):])
+            return jsonify({
+                'prompt':    prompt,
+                'generated': generated,
+                'full_text': _gpt_tokenizer.decode(ids),
+                'steps':     steps,
+                'tokens_generated': len(ids) - len(prompt_ids),
+            })
+        else:
+            ids = _gpt_model.generate(
+                prompt_ids, max_new=max_new, temperature=temperature, top_k=top_k)
+            generated = _gpt_tokenizer.decode(ids[len(prompt_ids):])
+            return jsonify({
+                'prompt':    prompt,
+                'generated': generated,
+                'full_text': _gpt_tokenizer.decode(ids),
+                'tokens_generated': len(ids) - len(prompt_ids),
+            })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+# ─────────────────────────────────────────────────────────
 # STATIC FILES
 # ─────────────────────────────────────────────────────────
 
@@ -125,6 +208,7 @@ def static_files(path):
 
 if __name__ == '__main__':
     init_bot()
+    _load_gpt_if_exists()
     print("\n  Сервер запускается на http://localhost:5000")
     print("  Открой браузер и перейди по адресу выше\n")
     app.run(debug=False, host='0.0.0.0', port=5000)

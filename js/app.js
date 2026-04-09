@@ -497,7 +497,181 @@ function esc(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
+// ─────────────────────────────────────────────────────────
+// GPT TRANSFORMER MODULE
+// ─────────────────────────────────────────────────────────
+
+const GPT_API = 'http://localhost:5000/api/gpt';
+let gptAvailable = false;
+let gptInfo      = null;
+
+// Проверяем доступность GPT при открытии вкладки
+async function checkGptServer() {
+  try {
+    const r = await fetch(GPT_API + '/info', { signal: AbortSignal.timeout(2000) });
+    const data = await r.json();
+    if (data.available) {
+      gptAvailable = true;
+      gptInfo = data;
+      showGptReady(data);
+    } else {
+      showGptSetup(data.message || 'GPT не обучен');
+    }
+  } catch (e) {
+    showGptSetup('Сервер недоступен. Запусти python server.py');
+  }
+}
+
+function showGptReady(info) {
+  document.getElementById('gpt-status-dot').className  = 'gpt-dot-on';
+  document.getElementById('gpt-status-text').textContent = 'GPT Transformer готов';
+  document.getElementById('gpt-stats').textContent =
+    `${info.params?.toLocaleString()} параметров · vocab ${info.vocab_size} · ` +
+    `${info.n_layers}×блоков · d=${info.d_model} · heads=${info.n_heads}`;
+  document.getElementById('gpt-setup-msg').style.display  = 'none';
+  document.getElementById('gpt-ready-panel').style.display = '';
+}
+
+function showGptSetup(msg) {
+  document.getElementById('gpt-status-dot').className  = 'gpt-dot-off';
+  document.getElementById('gpt-status-text').textContent = msg;
+  document.getElementById('gpt-setup-msg').style.display  = '';
+  document.getElementById('gpt-ready-panel').style.display = 'none';
+}
+
+// Инициализируем ползунки
+function initGptControls() {
+  const maxnewRange = document.getElementById('gpt-maxnew');
+  const tempRange   = document.getElementById('gpt-temp');
+  const topkRange   = document.getElementById('gpt-topk');
+
+  maxnewRange?.addEventListener('input', () => {
+    document.getElementById('gpt-maxnew-val').textContent = maxnewRange.value;
+  });
+  tempRange?.addEventListener('input', () => {
+    document.getElementById('gpt-temp-val').textContent = (tempRange.value / 10).toFixed(1);
+  });
+  topkRange?.addEventListener('input', () => {
+    document.getElementById('gpt-topk-val').textContent = topkRange.value;
+  });
+
+  // Отправка по Enter в поле промпта
+  document.getElementById('gpt-prompt')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') gptGenerate();
+  });
+}
+
+async function gptGenerate() {
+  if (!gptAvailable) {
+    alert('GPT сервер недоступен. Запусти python server.py');
+    return;
+  }
+
+  const prompt  = document.getElementById('gpt-prompt').value || '\n';
+  const maxNew  = parseInt(document.getElementById('gpt-maxnew').value, 10);
+  const temp    = parseInt(document.getElementById('gpt-temp').value, 10) / 10;
+  const topk    = parseInt(document.getElementById('gpt-topk').value, 10);
+  const btn     = document.getElementById('gpt-gen-btn');
+  const out     = document.getElementById('gpt-output');
+
+  btn.disabled  = true;
+  btn.textContent = '⠿ Генерирую...';
+  out.innerHTML = '<span class="gpt-out-placeholder">Генерирую...</span>';
+
+  try {
+    const r = await fetch(GPT_API + '/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, max_new: maxNew, temperature: temp, top_k: topk, detailed: true }),
+    });
+    const data = await r.json();
+
+    if (data.error) {
+      out.innerHTML = `<span style="color:var(--red)">${esc(data.error)}</span>`;
+      return;
+    }
+
+    // Показываем результат с эффектом печатания
+    out.innerHTML = '';
+    const promptSpan = document.createElement('span');
+    promptSpan.className = 'gpt-prompt-span';
+    promptSpan.textContent = data.prompt;
+    out.appendChild(promptSpan);
+
+    const genSpan = document.createElement('span');
+    genSpan.className = 'gpt-gen-span';
+    out.appendChild(genSpan);
+
+    typewrite(genSpan, data.generated, 12);
+
+    // Карта внимания из последнего шага
+    if (data.steps && data.steps.length > 0) {
+      const lastStep = data.steps[data.steps.length - 1];
+      renderAttentionMap(lastStep.attention, lastStep.context_len);
+    }
+
+  } catch (e) {
+    out.innerHTML = `<span style="color:var(--red)">Ошибка: ${esc(e.message)}</span>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '▶ ГЕНЕРИРОВАТЬ';
+  }
+}
+
+function renderAttentionMap(attention, contextLen) {
+  // attention: array of n_heads arrays, each with contextLen values
+  const wrap  = document.getElementById('gpt-attn-wrap');
+  const heads = document.getElementById('gpt-attn-heads');
+  if (!wrap || !heads) return;
+
+  wrap.style.display = '';
+  heads.innerHTML = '';
+
+  attention.forEach((headAttn, hi) => {
+    const vals = headAttn.slice(0, contextLen);
+    const maxV = Math.max(...vals, 1e-9);
+
+    const headDiv = document.createElement('div');
+    headDiv.className = 'gpt-attn-head';
+
+    const label = document.createElement('div');
+    label.className = 'gpt-attn-head-lbl';
+    label.textContent = `Head ${hi + 1}`;
+    headDiv.appendChild(label);
+
+    const bars = document.createElement('div');
+    bars.className = 'gpt-attn-bars';
+
+    vals.forEach((v, i) => {
+      const bar = document.createElement('div');
+      bar.className = 'gpt-attn-bar';
+      const pct = (v / maxV * 100).toFixed(0);
+      bar.style.cssText = `height:${pct}%;background:rgba(0,153,255,${(v / maxV).toFixed(3)})`;
+      bar.title = `pos ${i}: ${(v * 100).toFixed(1)}%`;
+      bars.appendChild(bar);
+    });
+
+    headDiv.appendChild(bars);
+    heads.appendChild(headDiv);
+  });
+}
+
 // Глобально для HTML
-window.switchTab  = switchTab;
+window.switchTab   = switchTab;
 window.sendMessage = sendMessage;
-window.onRetrain  = onRetrain;
+window.onRetrain   = onRetrain;
+window.gptGenerate = gptGenerate;
+
+// Инициализируем GPT контролы при загрузке
+window.addEventListener('DOMContentLoaded', () => {
+  initGptControls();
+});
+
+// Перехватываем переключение на GPT вкладку
+const _origSwitchTab = switchTab;
+function switchTab(name) {
+  _origSwitchTab(name);
+  if (name === 'gpt') {
+    checkGptServer();
+  }
+}

@@ -767,3 +767,170 @@ canvas.chart { flex: 1; border: 1px solid var(--b0); border-radius: var(--r8); b
 .tt-title { color: var(--green); font-weight: 700; margin-bottom: 6px; font-size: 12px; }
 .tt-row   { color: var(--text2); margin: 2px 0; display: flex; justify-content: space-between; gap: 8px; }
 .tt-row span { color: var(--text); }
+
+/* ══════════════════════════════════════════════════════════
+   GPT TRANSFORMER TAB
+   ══════════════════════════════════════════════════════════ */
+
+/* Tab button highlight */
+.tab-btn.gpt-tab { color: var(--purple) !important; }
+.tab-btn.gpt-tab.active { background: rgba(153,68,255,.15) !important; border-color: var(--purple) !important; }
+
+#tab-gpt {
+  display: none;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 0;
+  gap: 0;
+}
+#tab-gpt.active { display: flex; }
+
+/* ── Status row ── */
+#gpt-status-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 16px;
+  background: rgba(8,8,28,.6);
+  border-bottom: 1px solid var(--b0);
+  flex-shrink: 0;
+}
+.gpt-dot-on  { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+.gpt-dot-off { width: 8px; height: 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 8px var(--red); }
+#gpt-status-text { font-size: 11px; color: var(--text2); }
+#gpt-stats { font-size: 10px; color: var(--text3); margin-left: 8px; }
+
+/* ── Setup message ── */
+#gpt-setup-msg {
+  padding: 16px 20px;
+  flex: 1;
+  overflow-y: auto;
+}
+.gpt-setup-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 14px; font-weight: 700;
+  color: var(--purple);
+  margin-bottom: 12px;
+}
+.gpt-setup-body p {
+  font-size: 11px; color: var(--text2); margin-bottom: 12px; line-height: 1.8;
+}
+.gpt-steps-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
+.gpt-step {
+  display: flex; align-items: flex-start; gap: 10px;
+  font-size: 11px; color: var(--text2);
+}
+.gst-num {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: rgba(153,68,255,.25); border: 1px solid var(--purple);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700; color: var(--purple);
+  flex-shrink: 0;
+}
+.gpt-step code {
+  color: var(--green); background: rgba(0,255,136,.07);
+  padding: 1px 5px; border-radius: 3px;
+}
+.gpt-arch-preview {
+  background: var(--bg3);
+  border: 1px solid var(--b1);
+  border-radius: var(--r8);
+  padding: 10px 14px;
+}
+.gap-row { font-size: 10px; color: var(--text2); margin: 4px 0; }
+.gap-label { color: var(--blue); font-weight: 700; margin-right: 6px; }
+
+/* ── Ready panel ── */
+#gpt-ready-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+  padding: 10px 14px;
+  gap: 10px;
+}
+
+/* Controls row */
+.gpt-controls {
+  display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap;
+  background: var(--bg3); border: 1px solid var(--b0);
+  border-radius: var(--r8); padding: 10px 14px;
+  flex-shrink: 0;
+}
+.gpt-ctrl-group {
+  display: flex; flex-direction: column; gap: 4px;
+  min-width: 0;
+}
+.gpt-ctrl-group:first-child { flex: 1; min-width: 180px; }
+.gpt-label {
+  font-size: 9px; color: var(--text3); letter-spacing: 1px; font-weight: 700;
+}
+.gpt-input {
+  background: var(--bg); border: 1px solid var(--b1);
+  border-radius: var(--r8); padding: 6px 10px;
+  font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  color: var(--text); outline: none; width: 100%;
+  transition: border-color var(--transition);
+}
+.gpt-input:focus { border-color: var(--purple); }
+.gpt-range { width: 90px; accent-color: var(--purple); cursor: pointer; }
+.gpt-ctrl-group span {
+  font-size: 11px; color: var(--purple); font-weight: 700; min-width: 28px;
+}
+.gpt-gen-btn {
+  background: linear-gradient(135deg, var(--purple), #6622cc);
+  border: none; border-radius: var(--r8);
+  padding: 8px 18px;
+  font-family: 'Orbitron', monospace; font-size: 11px;
+  font-weight: 700; letter-spacing: 1px;
+  color: #fff; cursor: pointer;
+  transition: opacity var(--transition), transform var(--transition);
+  white-space: nowrap; align-self: flex-end;
+}
+.gpt-gen-btn:hover   { opacity: .85; transform: translateY(-1px); }
+.gpt-gen-btn:active  { transform: none; }
+.gpt-gen-btn:disabled { opacity: .45; cursor: wait; }
+
+/* Output area */
+.gpt-out-wrap {
+  display: flex; flex-direction: column; gap: 4px;
+  flex: 1; min-height: 80px; overflow: hidden;
+}
+.gpt-out-label { font-size: 9px; color: var(--text3); letter-spacing: 1px; }
+.gpt-output {
+  flex: 1;
+  overflow-y: auto;
+  background: var(--bg3);
+  border: 1px solid var(--b1);
+  border-radius: var(--r8);
+  padding: 12px 14px;
+  font-size: 12px; color: var(--text);
+  line-height: 1.75; white-space: pre-wrap;
+  word-break: break-word;
+}
+.gpt-out-placeholder { color: var(--text3); font-style: italic; }
+.gpt-prompt-span { color: var(--blue); }
+.gpt-gen-span    { color: var(--green); }
+
+/* Attention heatmap */
+.gpt-attn-wrap {
+  flex-shrink: 0;
+  background: var(--bg3);
+  border: 1px solid var(--b0);
+  border-radius: var(--r8);
+  padding: 8px 12px;
+}
+.gpt-attn-label { font-size: 9px; color: var(--text3); letter-spacing: 1px; margin-bottom: 6px; }
+.gpt-attn-heads { display: flex; gap: 10px; flex-wrap: wrap; }
+.gpt-attn-head  { display: flex; flex-direction: column; gap: 3px; min-width: 80px; }
+.gpt-attn-head-lbl { font-size: 9px; color: var(--blue); text-align: center; }
+.gpt-attn-bars {
+  display: flex; align-items: flex-end; gap: 1px;
+  height: 40px;
+}
+.gpt-attn-bar  {
+  flex: 1; min-width: 2px;
+  border-radius: 1px 1px 0 0;
+  cursor: default;
+  transition: opacity .15s;
+}
+.gpt-attn-bar:hover { opacity: .7; }
+.gpt-attn-hint { font-size: 9px; color: var(--text3); margin-top: 5px; }

@@ -122,6 +122,7 @@
       <button class="tab-btn" data-tab="confidence">📊 УВЕРЕННОСТЬ</button>
       <button class="tab-btn" data-tab="weights">🔮 ВЕСА</button>
       <button class="tab-btn" data-tab="chart">📈 ОБУЧЕНИЕ</button>
+      <button class="tab-btn gpt-tab" data-tab="gpt">🤖 GPT TRANSFORMER</button>
       <button class="tab-btn" data-tab="about">📚 КАК РАБОТАЕТ</button>
     </div>
 
@@ -179,6 +180,80 @@
         <div class="chart-lbl">ТОЧНОСТЬ КЛАССИФИКАЦИИ (↑ лучше)</div>
         <canvas class="chart" id="acc-chart"></canvas>
       </div>
+    </div>
+
+    <!-- GPT Transformer -->
+    <div class="tab-pane" id="tab-gpt">
+
+      <!-- Status row -->
+      <div id="gpt-status-row">
+        <div id="gpt-status-dot" class="gpt-dot-off"></div>
+        <span id="gpt-status-text">Проверяю сервер...</span>
+        <span id="gpt-stats"></span>
+      </div>
+
+      <!-- Not-ready panel -->
+      <div id="gpt-setup-msg">
+        <div class="gpt-setup-title">🤖 GPT Transformer не обучен</div>
+        <div class="gpt-setup-body">
+          <p>Это настоящий GPT-трансформер с самовниманием (Self-Attention), обученный с нуля на NumPy.</p>
+          <div class="gpt-steps-list">
+            <div class="gpt-step"><span class="gst-num">1</span><span>Установи зависимости: <code>pip install numpy flask flask-cors</code></span></div>
+            <div class="gpt-step"><span class="gst-num">2</span><span>Обучи модель: <code>python train_gpt.py</code> &nbsp;(~5–15 мин)</span></div>
+            <div class="gpt-step"><span class="gst-num">3</span><span>Запусти сервер: <code>python server.py</code></span></div>
+            <div class="gpt-step"><span class="gst-num">4</span><span>Открой <code>http://localhost:5000</code> и вернись на эту вкладку</span></div>
+          </div>
+          <div class="gpt-arch-preview">
+            <div class="gap-row"><span class="gap-label">Архитектура:</span> CharTokenizer → TokenEmb(128) + PosEmb → 4×[LayerNorm → MultiHeadAttn(4 heads) → FFN(512)] → LayerNorm → Linear → Softmax</div>
+            <div class="gap-row"><span class="gap-label">Параметры:</span> ~700K–1M (зависит от словаря)</div>
+            <div class="gap-row"><span class="gap-label">Обучение:</span> Adam, lr=3e-3, 300 эпох, символьный уровень</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ready panel -->
+      <div id="gpt-ready-panel" style="display:none">
+        <!-- Generate controls -->
+        <div class="gpt-controls">
+          <div class="gpt-ctrl-group">
+            <label class="gpt-label">ПРОМПТ</label>
+            <input id="gpt-prompt" type="text" class="gpt-input"
+                   placeholder="Нейронная сеть — это..." value="Нейронная сеть ">
+          </div>
+          <div class="gpt-ctrl-group">
+            <label class="gpt-label">ТОКЕНОВ</label>
+            <input id="gpt-maxnew" type="range" min="50" max="400" value="200" class="gpt-range">
+            <span id="gpt-maxnew-val">200</span>
+          </div>
+          <div class="gpt-ctrl-group">
+            <label class="gpt-label">ТЕМП.</label>
+            <input id="gpt-temp" type="range" min="1" max="20" value="8" class="gpt-range">
+            <span id="gpt-temp-val">0.8</span>
+          </div>
+          <div class="gpt-ctrl-group">
+            <label class="gpt-label">TOP-K</label>
+            <input id="gpt-topk" type="range" min="1" max="80" value="40" class="gpt-range">
+            <span id="gpt-topk-val">40</span>
+          </div>
+          <button id="gpt-gen-btn" class="gpt-gen-btn" onclick="gptGenerate()">▶ ГЕНЕРИРОВАТЬ</button>
+        </div>
+
+        <!-- Output area -->
+        <div class="gpt-out-wrap">
+          <div class="gpt-out-label">СГЕНЕРИРОВАННЫЙ ТЕКСТ</div>
+          <div id="gpt-output" class="gpt-output">
+            <span class="gpt-out-placeholder">Нажми ▶ ГЕНЕРИРОВАТЬ</span>
+          </div>
+        </div>
+
+        <!-- Attention heatmap -->
+        <div class="gpt-attn-wrap" id="gpt-attn-wrap" style="display:none">
+          <div class="gpt-attn-label">КАРТА ВНИМАНИЯ (последний блок, последняя позиция)</div>
+          <div class="gpt-attn-heads" id="gpt-attn-heads"></div>
+          <div class="gpt-attn-hint">Яркость = насколько сильно токен обращает внимание на предыдущие позиции</div>
+        </div>
+      </div>
+
     </div>
 
     <!-- About / How it works -->

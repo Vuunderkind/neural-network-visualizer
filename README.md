@@ -7,11 +7,14 @@
 <img src="https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy&logoColor=white" />
 <img src="https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white" />
 <img src="https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white" />
+<img src="https://img.shields.io/badge/Transformer-GPT-9944ff?style=for-the-badge" />
 <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" />
 
 <br/>
 
 > **Нейронная сеть с нуля** — наблюдай в реальном времени как сигнал проходит через нейроны, видь веса, активации и математику каждого слоя.
+>
+> **GPT-Transformer с нуля** — настоящий авторегрессивный трансформер с механизмом Self-Attention, обученный только на NumPy. Генерирует текст об ИИ, показывает карту внимания.
 
 <br/>
 
@@ -40,6 +43,8 @@
 | ⚡ **Пошаговое объяснение** | Токенизация → bag-of-words → слой1 → слой2 → … → ответ |
 | 🌐 **Частицы-фон** | Анимированная нейронная сеть из частиц на заднем фоне |
 | 🔄 **Retrain в браузере** | Кнопка переобучения — нейросеть учится прямо в браузере без сервера |
+| 🤖 **GPT Transformer** | Настоящий GPT-стиль трансформер с Self-Attention, GELU, LayerNorm — только NumPy |
+| 👁 **Карта внимания** | Визуализация матриц внимания (Attention Heatmap) всех голов при генерации текста |
 
 ---
 
@@ -162,24 +167,31 @@ v̂  = v / (1−β₂ᵗ)
 ```
 neural-network-visualizer/
 │
-├── 📄 index.html              ← Точка входа (открыть в Go Live)
+├── 📄 index.html              ← Точка входа (Go Live или localhost:5000)
 │
 ├── 🎨 css/
-│   └── style.css              ← 650+ строк: glassmorphism, neon, animations
+│   └── style.css              ← 900+ строк: glassmorphism, neon, GPT вкладка
 │
 ├── 🧠 js/
-│   ├── nn.js                  ← Нейронная сеть с нуля (Dense, Adam, backprop)
-│   ├── chatbot.js             ← 15 намерений + NLP конвейер (tokenize → BOW)
-│   ├── vis.js                 ← Canvas: частицы, нейроны, пульсы, тепловая карта
-│   └── app.js                 ← Логика приложения, UI, вкладки
+│   ├── nn.js                  ← MLP с нуля (Dense, Adam, backprop)
+│   ├── chatbot.js             ← 15 намерений + NLP конвейер (BOW)
+│   ├── vis.js                 ← Canvas: частицы, нейроны, тепловые карты
+│   └── app.js                 ← UI логика + GPT вкладка + attention viz
 │
-├── 🐍 Python Backend (опционально)
-│   ├── neural_network.py      ← Та же сеть на NumPy (для сравнения)
+├── 🤖 GPT Transformer (Python)
+│   ├── transformer.py         ← GPT с нуля: MultiHeadAttn, FFN, backprop, Adam
+│   ├── corpus.py              ← Обучающий корпус (~17K символов про ИИ/ML)
+│   ├── train_gpt.py           ← Скрипт обучения (запускает ~3-5 мин на CPU)
+│   ├── gpt_model.json         ← Веса GPT после обучения (генерируется)
+│   └── gpt_tokenizer.json     ← Символьный словарь (генерируется)
+│
+├── 🐍 MLP Backend
+│   ├── neural_network.py      ← MLP на NumPy
 │   ├── chatbot.py             ← Python версия чатбота
-│   └── server.py              ← Flask API сервер
+│   └── server.py              ← Flask API (MLP + GPT эндпоинты)
 │
-├── 📦 model.json              ← Обученные веса (Python → JS)
-├── 📦 model_meta.json         ← Словарь + метаданные модели
+├── 📦 model.json              ← Обученные веса MLP
+├── 📦 model_meta.json         ← Словарь + метаданные MLP
 │
 ├── 📋 requirements.txt        ← numpy, flask, flask-cors
 └── 📜 README.md
@@ -276,6 +288,73 @@ deep_learning     ← CNN, RNN, Transformer, GPT...
        │
        ▼
   Ответ: "Привет! Я нейронная сеть, обученная с нуля..."
+```
+
+---
+
+---
+
+## 🤖 GPT Transformer — настоящий ИИ
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│               GPT-STYLE AUTOREGRESSIVE TRANSFORMER              │
+│                                                                  │
+│  Вход: "Нейронная сеть "                                        │
+│         ↓ CharTokenizer (каждый символ = токен)                 │
+│  ┌────────────────────────────────────────────────────────────┐ │
+│  │  TokenEmb(64) + PosEmb(64)   ← эмбеддинги                 │ │
+│  │                                                            │ │
+│  │  ┌─────────────────────────────────────────────────────┐  │ │
+│  │  │  TRANSFORMER BLOCK × 3                              │  │ │
+│  │  │                                                     │  │ │
+│  │  │  LayerNorm → MultiHeadAttention(4 heads) → +residual│  │ │
+│  │  │  LayerNorm → FeedForward(256, GELU)      → +residual│  │ │
+│  │  └─────────────────────────────────────────────────────┘  │ │
+│  │                                                            │ │
+│  │  LayerNorm → Linear(64→vocab) → Softmax                    │ │
+│  └────────────────────────────────────────────────────────────┘ │
+│         ↓ Next-token prediction (авторегрессия)                  │
+│  "Нейронная сеть — это математическая модель..."                 │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Self-Attention (ключевой механизм)
+
+```
+Q = x·Wq,  K = x·Wk,  V = x·Wv
+
+Attention(Q,K,V) = softmax(Q·Kᵀ / √d_k + mask) · V
+
+mask[i,j] = -∞  если j > i  ← не смотрим в будущее
+```
+
+### Запуск GPT
+
+```bash
+# Шаг 1 — обучить (3-5 минут на CPU)
+python train_gpt.py
+
+# Шаг 2 — запустить сервер с GPT API
+python server.py
+
+# Шаг 3 — открыть http://localhost:5000
+# → вкладка "🤖 GPT TRANSFORMER"
+```
+
+### GPT API
+
+```
+POST http://localhost:5000/api/gpt/generate
+{
+  "prompt": "Нейронная сеть",
+  "max_new": 200,
+  "temperature": 0.8,
+  "top_k": 40,
+  "detailed": true      ← включает карту внимания
+}
+
+GET http://localhost:5000/api/gpt/info
 ```
 
 ---
