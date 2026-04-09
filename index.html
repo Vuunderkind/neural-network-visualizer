@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Нейронная сеть — Визуализатор ИИ</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ░░ Particles background ░░ -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- ════════════════════════════════════════════════════
+     LOADING OVERLAY
+     ════════════════════════════════════════════════════ -->
+<div id="loading-overlay">
+  <div class="lo-icon">🧠</div>
+  <div id="loading-text">ИНИЦИАЛИЗАЦИЯ</div>
+  <div class="lo-sub">Загрузка нейронной сети...</div>
+  <div class="lo-bar-wrap">
+    <div id="train-progress-fill" style="width:0%"></div>
+  </div>
+  <div id="train-progress-text"></div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     APP
+     ════════════════════════════════════════════════════ -->
+<div id="app">
+
+  <!-- ── HEADER ─────────────────────────────────────── -->
+  <header id="header">
+    <div class="hd-left">
+      <div class="hd-logo">🧠</div>
+      <div class="hd-title">
+        <h1>NEURAL NETWORK AI</h1>
+        <p>PURE JAVASCRIPT · NUMPY-FREE · LIVE IN BROWSER</p>
+      </div>
+    </div>
+
+    <div class="hd-right">
+      <div class="stat-chip">Параметры <span class="val" id="stat-params">—</span></div>
+      <div class="stat-chip">Словарь <span class="val" id="stat-vocab">—</span></div>
+      <div class="stat-chip">Классы <span class="val" id="stat-classes">—</span></div>
+      <div class="stat-chip">Точность <span class="val" id="stat-acc">—</span></div>
+      <button class="retrain-btn" id="retrain-btn" onclick="onRetrain()">⟳ RETRAIN</button>
+      <div class="status-dot"></div>
+    </div>
+  </header>
+
+  <!-- ── MAIN ───────────────────────────────────────── -->
+  <div id="main-area">
+
+    <!-- Neural network canvas -->
+    <div id="nn-panel">
+      <div id="nn-title">АРХИТЕКТУРА · ПРЯМОЕ РАСПРОСТРАНЕНИЕ СИГНАЛА</div>
+      <canvas id="nn-canvas"></canvas>
+      <div id="proc-bar"></div>
+
+      <!-- Neuron detail popup (click on neuron) -->
+      <div id="neuron-panel">
+        <div class="np-title" id="np-title-el">Кликни на нейрон</div>
+        <div class="np-grid">
+          <div class="np-row">Слой <span class="np-layer">—</span></div>
+          <div class="np-row">Индекс <span class="np-idx">—</span></div>
+          <div class="np-row">z = Σwx+b <span class="np-z">—</span></div>
+          <div class="np-row">a = f(z) <span class="np-a">—</span></div>
+          <div class="np-row">Активация <span class="np-act">—</span></div>
+        </div>
+        <div class="np-bar"><div class="np-bar-fill" style="width:0%"></div></div>
+        <div class="np-pct">0% активности</div>
+      </div>
+
+      <!-- Legend -->
+      <div id="nn-legend">
+        <div class="leg-item"><div class="leg-dot" style="background:#0099ff;box-shadow:0 0 6px #0099ff"></div>Input</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#00ff88;box-shadow:0 0 6px #00ff88"></div>Hidden (ReLU)</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#9944ff;box-shadow:0 0 6px #9944ff"></div>Output (Softmax)</div>
+        <div style="color:#303058">· Клик = детали нейрона</div>
+      </div>
+    </div>
+
+    <!-- Chat + info panel -->
+    <div id="side-panel">
+      <div id="chat-hdr">
+        <span>💬</span>
+        <span>ЗАПРОСЫ К НЕЙРОННОЙ СЕТИ</span>
+      </div>
+
+      <div id="chat-messages"></div>
+
+      <!-- Quick examples -->
+      <div id="chips-row">
+        <span class="chips-label">Попробуй:</span>
+        <button class="chip">привет</button>
+        <button class="chip">что такое нейрон</button>
+        <button class="chip">как ты обучался</button>
+        <button class="chip">что такое ИИ</button>
+        <button class="chip">relu функция</button>
+        <button class="chip">кто ты</button>
+        <button class="chip">deep learning</button>
+        <button class="chip">спасибо</button>
+      </div>
+
+      <!-- Input -->
+      <div id="chat-input-row">
+        <input id="chat-input" type="text"
+               placeholder="Задай вопрос нейросети..."
+               autocomplete="off" spellcheck="false">
+        <button id="send-btn">SEND →</button>
+      </div>
+    </div>
+
+  </div><!-- /#main-area -->
+
+  <!-- ── BOTTOM TABS ────────────────────────────────── -->
+  <div id="bottom-panel">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="steps">⚡ ШАГИ</button>
+      <button class="tab-btn" data-tab="layers">🔬 СЛОИ</button>
+      <button class="tab-btn" data-tab="confidence">📊 УВЕРЕННОСТЬ</button>
+      <button class="tab-btn" data-tab="weights">🔮 ВЕСА</button>
+      <button class="tab-btn" data-tab="chart">📈 ОБУЧЕНИЕ</button>
+      <button class="tab-btn" data-tab="about">📚 КАК РАБОТАЕТ</button>
+    </div>
+
+    <!-- Steps -->
+    <div class="tab-pane active" id="tab-steps">
+      <span class="pane-empty">← Отправь запрос, чтобы увидеть пошаговое вычисление</span>
+    </div>
+
+    <!-- Layers -->
+    <div class="tab-pane" id="tab-layers">
+      <span class="pane-empty">← Отправь запрос для просмотра активаций</span>
+    </div>
+
+    <!-- Confidence -->
+    <div class="tab-pane" id="tab-confidence">
+      <span class="pane-empty">← Отправь запрос для просмотра вероятностей</span>
+    </div>
+
+    <!-- Weights -->
+    <div class="tab-pane" id="tab-weights">
+      <div class="wt-left">
+        <div class="wt-label">ВЫБЕРИ СЛОЙ</div>
+        <div id="weight-layer-btns"></div>
+        <div id="ws-shape" style="font-size:9px;color:var(--text3);margin-top:4px"></div>
+        <div class="ws-stats">
+          <div class="ws-stat"><div class="ws-stat-label">min</div><div class="ws-stat-val" id="ws-min">—</div></div>
+          <div class="ws-stat"><div class="ws-stat-label">max</div><div class="ws-stat-val" id="ws-max">—</div></div>
+          <div class="ws-stat"><div class="ws-stat-label">mean</div><div class="ws-stat-val" id="ws-mean">—</div></div>
+          <div class="ws-stat"><div class="ws-stat-label">std</div><div class="ws-stat-val" id="ws-std">—</div></div>
+        </div>
+      </div>
+      <div class="wt-right">
+        <div class="wt-label">ТЕПЛОВАЯ КАРТА ВЕСОВ</div>
+        <div id="wc-wrap">
+          <canvas id="weight-canvas" width="400" height="160"></canvas>
+        </div>
+        <div class="w-legend">
+          <span class="wl-neg">■ Отрицательный</span>
+          <span class="wl-zer">■ Нулевой</span>
+          <span class="wl-pos">■ Положительный</span>
+        </div>
+        <div style="font-size:9px;color:var(--text3)">
+          Ячейка = один вес w[i][j]. Красный = тормозит, Зелёный = возбуждает
+        </div>
+      </div>
+    </div>
+
+    <!-- Training chart -->
+    <div class="tab-pane" id="tab-chart">
+      <div class="chart-col" id="chart-loss-wrap">
+        <div class="chart-lbl">ФУНКЦИЯ ПОТЕРЬ (↓ лучше)</div>
+        <canvas class="chart" id="loss-chart"></canvas>
+      </div>
+      <div class="chart-col" id="chart-acc-wrap">
+        <div class="chart-lbl">ТОЧНОСТЬ КЛАССИФИКАЦИИ (↑ лучше)</div>
+        <canvas class="chart" id="acc-chart"></canvas>
+      </div>
+    </div>
+
+    <!-- About / How it works -->
+    <div class="tab-pane" id="tab-about">
+
+      <div class="about-card">
+        <div class="about-card-title">🧠 АРХИТЕКТУРА MLP</div>
+        <div class="formula">Input(vocab) → Dense(48,ReLU) → Dense(32,ReLU) → Dense(24,ReLU) → Softmax(15)</div>
+        <p>
+          Каждый нейрон: <span class="blue">z = Σᵢ(wᵢ·xᵢ) + b</span><br>
+          Активация: <span class="green">a = f(z)</span><br>
+          ReLU: f(z) = max(0, z)<br>
+          Softmax: f(zᵢ) = eᶻⁱ / Σⱼeᶻʲ
+        </p>
+      </div>
+
+      <div class="about-card">
+        <div class="about-card-title">📝 NLP КОНВЕЙЕР</div>
+        <p>
+          <span class="hi">"привет как дела"</span><br>
+          → токенизация: ["привет","как","дела"]<br>
+          → словарь (236 слов) → поиск<br>
+          → bag-of-words: [0,0,1,0,1,0,1,…]<br>
+          → forward pass → softmax → <span class="green">ответ</span>
+        </p>
+      </div>
+
+      <div class="about-card">
+        <div class="about-card-title">📉 ОБУЧЕНИЕ</div>
+        <p>
+          <span class="hi">1.</span> Forward pass → предсказание<br>
+          <span class="hi">2.</span> Loss: L = −Σ yᵢ·log(ŷᵢ)<br>
+          <span class="hi">3.</span> Backprop: chain rule<br>
+          <span class="hi">4.</span> Adam optimizer<br>
+          <span class="hi">5.</span> Повторить 500-700 раз
+        </p>
+      </div>
+
+      <div class="about-card">
+        <div class="about-card-title">⚡ ADAM OPTIMIZER</div>
+        <p>
+          m = β₁·m + (1-β₁)·∇<br>
+          v = β₂·v + (1-β₂)·∇²<br>
+          m̂ = m / (1-β₁ᵗ)<br>
+          <span class="blue">θ = θ − lr·m̂/(√v̂+ε)</span><br>
+          <span style="color:var(--text3)">β₁=0.9, β₂=0.999, lr=0.001</span>
+        </p>
+      </div>
+
+      <div class="about-card">
+        <div class="about-card-title">🔮 XAVIER INIT</div>
+        <p>
+          Предотвращает затухание/взрыв<br>
+          градиентов при запуске:<br>
+          <span class="blue">limit = √(6 / (nᵢₙ + nₒᵤₜ))</span><br>
+          W ~ Uniform(−limit, +limit)
+        </p>
+      </div>
+
+      <div class="about-card">
+        <div class="about-card-title">🎯 BACKPROP</div>
+        <p>
+          dZ = dA · f'(z)  — через акт.<br>
+          dW = Xᵀ·dZ / batch<br>
+          dX = dZ·Wᵀ  — для пред. слоя<br>
+          <span class="green">∂L/∂Z = ŷ − y</span>  (softmax+CE)
+        </p>
+      </div>
+
+    </div>
+
+  </div><!-- /#bottom-panel -->
+
+</div><!-- /#app -->
+
+<!-- Tooltip -->
+<div id="nn-tooltip"></div>
+
+<!-- Scripts -->
+<script src="js/nn.js"></script>
+<script src="js/chatbot.js"></script>
+<script src="js/vis.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>
