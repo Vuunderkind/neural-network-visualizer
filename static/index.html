@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Нейронная сеть — Визуализатор ИИ</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════
+     LOADING OVERLAY
+     ══════════════════════════════════════════════════════ -->
+<div id="loading-overlay">
+  <div style="font-size:42px;margin-bottom:8px">🧠</div>
+  <div class="loading-text">ИНИЦИАЛИЗАЦИЯ</div>
+  <div class="loading-sub">Загрузка нейронной сети...</div>
+  <div class="loading-bar-wrap">
+    <div class="loading-bar"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     HEADER
+     ══════════════════════════════════════════════════════ -->
+<div id="header">
+  <div class="header-title">
+    <div class="header-logo">🧠</div>
+    <div>
+      <h1>НЕЙРОННАЯ СЕТЬ</h1>
+      <span>ВИЗУАЛИЗАТОР ИИ — PYTHON + NUMPY</span>
+    </div>
+  </div>
+
+  <div class="header-stats">
+    <div class="stat-badge">
+      <span>Параметры</span>
+      <span class="val" id="stat-params">—</span>
+    </div>
+    <div class="stat-badge">
+      <span>Словарь</span>
+      <span class="val" id="stat-vocab">—</span>
+    </div>
+    <div class="stat-badge">
+      <span>Классов</span>
+      <span class="val" id="stat-classes">—</span>
+    </div>
+    <div class="stat-badge">
+      <span>Точность</span>
+      <span class="val" id="stat-acc">—</span>
+    </div>
+    <div class="stat-badge" style="cursor:pointer" onclick="retrain()" title="Переобучить модель">
+      <span>⟳</span>
+      <span id="retrain-btn">Переобучить</span>
+    </div>
+    <div class="status-dot"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     MAIN GRID
+     ══════════════════════════════════════════════════════ -->
+<div id="main">
+
+  <!-- ── Canvas: визуализация нейросети ──────────────────── -->
+  <div id="canvas-panel">
+    <div id="canvas-title">АРХИТЕКТУРА НЕЙРОННОЙ СЕТИ · ПРЯМОЕ РАСПРОСТРАНЕНИЕ СИГНАЛА</div>
+    <canvas id="nn-canvas"></canvas>
+    <div id="processing-bar"></div>
+
+    <!-- Детали нейрона при клике -->
+    <div id="neuron-detail">
+      <div class="nd-title">Кликни на нейрон</div>
+      <div style="font-size:10px;color:#4040a0">
+        для просмотра деталей вычислений
+      </div>
+    </div>
+
+    <!-- Легенда -->
+    <div style="position:absolute;bottom:8px;left:12px;font-size:9px;color:#3a3a6a;display:flex;gap:12px">
+      <span>● Входной слой</span>
+      <span>● Скрытые слои (ReLU)</span>
+      <span>● Выходной слой (Softmax)</span>
+      <span style="color:#4060a0">Нажми на нейрон для деталей</span>
+    </div>
+  </div>
+
+  <!-- ── Chat panel ───────────────────────────────────────── -->
+  <div id="chat-panel">
+    <div id="chat-header">
+      <span>💬</span>
+      <span>ИНТЕРФЕЙС ЗАПРОСОВ К НЕЙРОСЕТИ</span>
+    </div>
+
+    <div id="chat-messages"></div>
+
+    <!-- Примеры запросов -->
+    <div id="examples">
+      <span style="font-size:10px;color:#3a3a6a;align-self:center">Попробуй:</span>
+      <div class="example-chip">привет</div>
+      <div class="example-chip">что такое нейрон</div>
+      <div class="example-chip">как ты обучался</div>
+      <div class="example-chip">что такое ИИ</div>
+      <div class="example-chip">relu функция</div>
+      <div class="example-chip">кто ты</div>
+      <div class="example-chip">deep learning</div>
+      <div class="example-chip">пока</div>
+    </div>
+
+    <div id="chat-input-area">
+      <input id="chat-input" type="text"
+             placeholder="Задай вопрос нейросети..."
+             autocomplete="off" spellcheck="false">
+      <button id="send-btn">SEND →</button>
+    </div>
+  </div>
+
+  <!-- ── Bottom panel: вкладки с данными ─────────────────── -->
+  <div id="bottom-panel">
+
+    <!-- Вкладки -->
+    <div class="tabs">
+      <button class="tab-btn" data-tab="steps">
+        ⚡ ШАГИ ВЫЧИСЛЕНИЯ
+      </button>
+      <button class="tab-btn" data-tab="layers">
+        🔬 АКТИВАЦИИ СЛОЁВ
+      </button>
+      <button class="tab-btn" data-tab="confidence">
+        📊 УВЕРЕННОСТЬ
+      </button>
+      <button class="tab-btn" data-tab="weights">
+        🔮 МАТРИЦА ВЕСОВ
+      </button>
+      <button class="tab-btn" data-tab="chart">
+        📈 ИСТОРИЯ ОБУЧЕНИЯ
+      </button>
+      <button class="tab-btn" data-tab="about">
+        📚 КАК ЭТО РАБОТАЕТ
+      </button>
+    </div>
+
+    <!-- Содержимое: Шаги -->
+    <div class="tab-content" id="tab-steps">
+      <div style="padding:20px;color:#3a3a6a;font-size:12px;align-self:center">
+        ← Отправь запрос, чтобы увидеть пошаговое вычисление
+      </div>
+    </div>
+
+    <!-- Содержимое: Слои -->
+    <div class="tab-content" id="tab-layers">
+      <div style="padding:20px;color:#3a3a6a;font-size:12px;align-self:center">
+        ← Отправь запрос, чтобы увидеть активации нейронов
+      </div>
+    </div>
+
+    <!-- Содержимое: Уверенность -->
+    <div class="tab-content" id="tab-confidence">
+      <div style="padding:20px;color:#3a3a6a;font-size:12px;align-self:center">
+        ← Отправь запрос для просмотра распределения вероятностей
+      </div>
+    </div>
+
+    <!-- Содержимое: Веса -->
+    <div class="tab-content" id="tab-weights">
+      <div style="display:flex;flex-direction:column;gap:8px;padding:10px;flex-shrink:0">
+        <div class="weights-label">ВЫБЕРИ СЛОЙ</div>
+        <div class="layer-selector" id="weight-layer-btns"></div>
+        <div id="weight-shape" style="font-size:10px;color:#4060a0"></div>
+        <div class="weight-legend">
+          <span class="wl-neg">■ Отрицательный</span>
+          <span class="wl-zero">■ Нулевой</span>
+          <span class="wl-pos">■ Положительный</span>
+        </div>
+        <div class="weight-stats-grid">
+          <div class="wstat"><div class="wstat-label">min</div><div class="wstat-val" id="wstat-min">—</div></div>
+          <div class="wstat"><div class="wstat-label">max</div><div class="wstat-val" id="wstat-max">—</div></div>
+          <div class="wstat"><div class="wstat-label">mean</div><div class="wstat-val" id="wstat-mean">—</div></div>
+          <div class="wstat"><div class="wstat-label">std</div><div class="wstat-val" id="wstat-std">—</div></div>
+        </div>
+      </div>
+      <div id="weight-canvas-wrap">
+        <div class="weights-label">ТЕПЛОВАЯ КАРТА ВЕСОВ</div>
+        <canvas id="weight-canvas" width="400" height="170"></canvas>
+        <div style="font-size:10px;color:#4060a0;margin-top:4px">
+          Каждая ячейка = один вес. Красный = отрицательный, Зелёный = положительный
+        </div>
+      </div>
+    </div>
+
+    <!-- Содержимое: График обучения -->
+    <div class="tab-content" id="tab-chart">
+      <div class="chart-wrap">
+        <div class="chart-label">ФУНКЦИЯ ПОТЕРЬ (LOSS) — чем ниже, тем лучше</div>
+        <canvas class="chart" id="loss-chart"></canvas>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-label">ТОЧНОСТЬ (ACCURACY) — чем выше, тем лучше</div>
+        <canvas class="chart" id="acc-chart"></canvas>
+      </div>
+    </div>
+
+    <!-- Содержимое: Об архитектуре -->
+    <div class="tab-content" id="tab-about">
+      <div style="padding:14px 20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px">
+
+        <div style="display:flex;gap:20px;flex-wrap:wrap">
+
+          <div style="flex:1;min-width:220px">
+            <div style="font-size:11px;color:#aa44ff;margin-bottom:6px;letter-spacing:1px">🧠 АРХИТЕКТУРА</div>
+            <div class="formula-box">Input(vocab) → Dense(48,ReLU) → Dense(32,ReLU) → Dense(24,ReLU) → Dense(N,Softmax)</div>
+            <div style="font-size:10px;color:#6060a0;margin-top:6px;line-height:1.8">
+              Каждый нейрон вычисляет:<br>
+              <span style="color:#00aaff">z = Σᵢ(wᵢ · xᵢ) + b</span><br>
+              <span style="color:#00ff88">a = f(z)  — функция активации</span><br>
+              <br>
+              ReLU: f(z) = max(0, z)<br>
+              Softmax: f(zᵢ) = eᶻⁱ / Σⱼeᶻʲ
+            </div>
+          </div>
+
+          <div style="flex:1;min-width:220px">
+            <div style="font-size:11px;color:#ff6644;margin-bottom:6px;letter-spacing:1px">📉 ОБУЧЕНИЕ</div>
+            <div style="font-size:10px;color:#6060a0;line-height:1.9">
+              <span style="color:#e0e0ff">1. Forward pass</span> — вычислить предсказание<br>
+              <span style="color:#e0e0ff">2. Cross-entropy loss</span> — L = -Σ yᵢ·log(ŷᵢ)<br>
+              <span style="color:#e0e0ff">3. Backpropagation</span> — chain rule для градиентов<br>
+              <span style="color:#e0e0ff">4. Adam optimizer</span> — адаптивный learning rate<br>
+              <span style="color:#e0e0ff">5. Повторить</span> 700 эпох → сходимость
+            </div>
+          </div>
+
+          <div style="flex:1;min-width:220px">
+            <div style="font-size:11px;color:#00aaff;margin-bottom:6px;letter-spacing:1px">⚡ ADAM OPTIMIZER</div>
+            <div style="font-size:10px;color:#6060a0;line-height:1.9">
+              m = β₁·m + (1-β₁)·∇<br>
+              v = β₂·v + (1-β₂)·∇²<br>
+              m̂ = m/(1-β₁ᵗ)  — коррекция смещения<br>
+              v̂ = v/(1-β₂ᵗ)<br>
+              <span style="color:#00aaff">θ = θ - lr·m̂/(√v̂+ε)</span><br>
+              <span style="color:#3a3a6a">β₁=0.9, β₂=0.999, lr=0.001</span>
+            </div>
+          </div>
+
+          <div style="flex:1;min-width:220px">
+            <div style="font-size:11px;color:#00ff88;margin-bottom:6px;letter-spacing:1px">📝 NLP КОНВЕЙЕР</div>
+            <div style="font-size:10px;color:#6060a0;line-height:1.9">
+              <span style="color:#e0e0ff">"привет как дела"</span><br>
+              → токенизация: ["привет","как","дела"]<br>
+              → bag-of-words: [0,0,1,0,1,0,1,...,0]<br>
+              → нормализация: вектор размера |vocab|<br>
+              → forward pass → softmax вероятности<br>
+              → argmax → <span style="color:#00ff88">намерение + ответ</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end bottom-panel -->
+
+</div><!-- end main -->
+
+<!-- Tooltip -->
+<div id="tooltip"></div>
+
+<!-- Scripts -->
+<script src="js/network_vis.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>

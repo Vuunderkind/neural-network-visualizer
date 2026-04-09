@@ -13,9 +13,9 @@ let _dlnnLayers   = [       // default architecture
 
 let _dlnnInited = false;
 
-/* ── boot ───────────────────────────────────────────────────── */
+/* ── boot (called when workspace screen is shown) ───────────── */
 function initDLNN() {
-  if (_dlnnInited) { _resizeAll(); return; }
+  if (_dlnnInited) { setTimeout(_resizeAll, 50); return; }
   _dlnnInited = true;
 
   _dlnnVis.boundary  = new DecisionBoundary('dlnn-boundary-canvas');
@@ -170,7 +170,14 @@ function dlnnStart() {
   document.getElementById('dlnn-stop-btn').disabled  = false;
   document.getElementById('dlnn-status').textContent = 'Инициализация...';
 
-  const url = `/api/dlnn/train_stream?cfg=${encodeURIComponent(JSON.stringify(cfg))}`;
+  // Use platform URL if inside model workspace, otherwise fallback
+  let url;
+  if (typeof platformTrainUrl === 'function') {
+    url = platformTrainUrl(cfg);
+  }
+  if (!url) {
+    url = `/api/dlnn/train_stream?cfg=${encodeURIComponent(JSON.stringify(cfg))}`;
+  }
   _dlnnSrc  = new EventSource(url);
 
   _dlnnSrc.onmessage = e => {
@@ -184,7 +191,11 @@ function dlnnStart() {
 }
 
 function dlnnStop() {
-  fetch('/api/dlnn/stop', { method: 'POST' });
+  let stopUrl = '/api/dlnn/stop';
+  if (typeof platformStopUrl === 'function') {
+    stopUrl = platformStopUrl() || stopUrl;
+  }
+  fetch(stopUrl, { method: 'POST' });
   _dlnnDone('Остановлено');
 }
 

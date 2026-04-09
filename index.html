@@ -3,87 +3,178 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Нейронная сеть — Визуализатор ИИ</title>
+  <title>AI Platform — Создай свою нейросеть</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-<!-- ░░ Particles background ░░ -->
+<!-- Particles -->
 <canvas id="bg-canvas"></canvas>
 
-<!-- ════════════════════════════════════════════════════
-     LOADING OVERLAY
-     ════════════════════════════════════════════════════ -->
+<!-- ════════════════════════════════════════════════════════════
+     AUTH SCREEN
+     ════════════════════════════════════════════════════════════ -->
+<div id="auth-screen" style="display:none">
+  <div class="auth-wrap">
+    <div class="auth-logo">🧠</div>
+    <h1 class="auth-title">AI PLATFORM</h1>
+    <p class="auth-sub">Создавай, обучай и развивай свои нейросети</p>
+
+    <div class="auth-tabs">
+      <button class="auth-tab-btn active" data-tab="login"    onclick="authSwitchTab('login')">Войти</button>
+      <button class="auth-tab-btn"        data-tab="register" onclick="authSwitchTab('register')">Регистрация</button>
+    </div>
+
+    <!-- Login form -->
+    <div id="auth-login-form" class="auth-form">
+      <input id="login-username" class="auth-input" type="text"
+             placeholder="Имя пользователя" autocomplete="username"
+             onkeydown="if(event.key==='Enter')authLogin()">
+      <input id="login-password" class="auth-input" type="password"
+             placeholder="Пароль" autocomplete="current-password"
+             onkeydown="if(event.key==='Enter')authLogin()">
+      <button class="auth-submit-btn" data-submit onclick="authLogin()">ВОЙТИ</button>
+    </div>
+
+    <!-- Register form -->
+    <div id="auth-reg-form" class="auth-form" style="display:none">
+      <input id="reg-username" class="auth-input" type="text"
+             placeholder="Придумай имя (3–20 символов)"
+             onkeydown="if(event.key==='Enter')authRegister()">
+      <input id="reg-password" class="auth-input" type="password"
+             placeholder="Пароль (минимум 6 символов)"
+             onkeydown="if(event.key==='Enter')authRegister()">
+      <button class="auth-submit-btn" data-submit onclick="authRegister()">СОЗДАТЬ АККАУНТ</button>
+    </div>
+
+    <div id="auth-error" class="auth-error"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     SHARED HEADER
+     ════════════════════════════════════════════════════════════ -->
+<header id="header" style="display:none">
+  <div class="hd-left">
+    <div class="hd-logo">🧠</div>
+    <div class="hd-title">
+      <h1>AI PLATFORM</h1>
+      <p>НЕЙРОСЕТИ · ОБУЧЕНИЕ · ВИЗУАЛИЗАЦИЯ</p>
+    </div>
+  </div>
+
+  <div class="hd-center">
+    <!-- Platform nav -->
+    <nav class="plat-nav" id="plat-nav">
+      <button class="pn-btn" onclick="showScreen('dashboard')">⊞ Мои модели</button>
+      <button class="pn-btn" onclick="showScreen('community')">🌐 Сообщество</button>
+    </nav>
+    <!-- Mode toggle (shown only in workspace/mlp/gpt) -->
+    <div class="mode-toggle" id="mode-toggle-wrap" style="display:none">
+      <button class="mode-btn active" id="mode-mlp"  onclick="setMode('mlp')">MLP</button>
+      <button class="mode-btn"        id="mode-gpt"  onclick="setMode('gpt')">GPT</button>
+    </div>
+  </div>
+
+  <div class="hd-right">
+    <!-- DLNN stats shown during training -->
+    <div id="dlnn-stats-hd" class="hd-stats" style="display:none">
+      <div class="stat-chip dlnn-c">Эпоха <span class="val" id="dlnn-epoch-val">—</span></div>
+      <div class="stat-chip dlnn-c">Loss <span class="val" id="dlnn-loss-val">—</span></div>
+      <div class="stat-chip dlnn-c">Acc <span class="val" id="dlnn-acc-val">—</span></div>
+      <div class="stat-chip dlnn-c">Val Acc <span class="val" id="dlnn-vacc-val">—</span></div>
+    </div>
+    <!-- MLP stats -->
+    <div id="mlp-stats" class="hd-stats" style="display:none">
+      <div class="stat-chip">Параметры <span class="val" id="stat-params">—</span></div>
+      <div class="stat-chip">Словарь <span class="val" id="stat-vocab">—</span></div>
+      <div class="stat-chip">Точность <span class="val" id="stat-acc">—</span></div>
+      <button class="retrain-btn" id="retrain-btn">⟳ RETRAIN</button>
+    </div>
+    <!-- GPT stats -->
+    <div id="gpt-stats-hd" class="hd-stats" style="display:none">
+      <div class="stat-chip gpt-c">Параметры <span class="val" id="gpt-stat-params">—</span></div>
+      <div class="stat-chip gpt-c">Vocab <span class="val" id="gpt-stat-vocab">—</span></div>
+      <div class="stat-chip gpt-c">d_model <span class="val" id="gpt-stat-d">—</span></div>
+      <div class="stat-chip gpt-c">L×H <span class="val" id="gpt-stat-lh">—</span></div>
+    </div>
+    <!-- User info injected by platform.js -->
+    <div id="hd-user-info"></div>
+    <div class="status-dot"></div>
+  </div>
+</header>
+
+<!-- ════════════════════════════════════════════════════════════
+     DASHBOARD SCREEN
+     ════════════════════════════════════════════════════════════ -->
+<div id="dashboard-screen" style="display:none">
+
+  <div class="dash-header">
+    <div>
+      <h2 class="dash-title">Мои нейросети</h2>
+      <p class="dash-sub" id="dash-sub">Твои обученные и необученные модели</p>
+    </div>
+    <button class="dash-create-btn" onclick="showNewModelDialog()">+ Создать модель</button>
+  </div>
+
+  <div id="dash-model-grid" class="dash-grid">
+    <!-- model cards injected here -->
+  </div>
+
+  <!-- New model dialog -->
+  <div id="new-model-dialog" class="modal-overlay" style="display:none" onclick="if(event.target===this)hideNewModelDialog()">
+    <div class="modal-box">
+      <div class="modal-title">Новая нейросеть</div>
+      <input id="new-model-name" class="auth-input" type="text"
+             placeholder="Название (например: DLNN-спираль)"
+             onkeydown="if(event.key==='Enter')createAndOpenModel()">
+      <textarea id="new-model-desc" class="auth-input modal-textarea"
+                placeholder="Описание (необязательно)" rows="2"></textarea>
+      <div class="modal-note">
+        Архитектуру и датасет настроишь внутри, перед обучением
+      </div>
+      <div class="modal-btns">
+        <button class="auth-submit-btn" onclick="createAndOpenModel()">Создать и открыть →</button>
+        <button class="modal-cancel-btn" onclick="hideNewModelDialog()">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /#dashboard-screen -->
+
+<!-- ════════════════════════════════════════════════════════════
+     COMMUNITY SCREEN
+     ════════════════════════════════════════════════════════════ -->
+<div id="community-screen" style="display:none">
+  <div class="dash-header">
+    <div>
+      <h2 class="dash-title">Сообщество</h2>
+      <p class="dash-sub">Публичные модели других пользователей</p>
+    </div>
+  </div>
+  <div id="community-grid" class="dash-grid"></div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     LOADING OVERLAY (MLP mode)
+     ════════════════════════════════════════════════════════════ -->
 <div id="loading-overlay">
   <div class="lo-icon">🧠</div>
   <div id="loading-text">ИНИЦИАЛИЗАЦИЯ</div>
   <div class="lo-sub">Загрузка нейронной сети...</div>
-  <div class="lo-bar-wrap">
-    <div id="train-progress-fill" style="width:0%"></div>
-  </div>
+  <div class="lo-bar-wrap"><div id="train-progress-fill" style="width:0%"></div></div>
   <div id="train-progress-text"></div>
 </div>
 
-<!-- ════════════════════════════════════════════════════
-     SHARED HEADER (visible in both MLP and GPT modes)
-     ════════════════════════════════════════════════════ -->
-<header id="header">
-    <div class="hd-left">
-      <div class="hd-logo">🧠</div>
-      <div class="hd-title">
-        <h1>NEURAL NETWORK AI</h1>
-        <p>PURE JAVASCRIPT · NUMPY-FREE · LIVE IN BROWSER</p>
-      </div>
-    </div>
-
-    <div class="hd-right">
-      <!-- Mode toggle -->
-      <div class="mode-toggle">
-        <button class="mode-btn active" id="mode-mlp"  onclick="setMode('mlp')">MLP</button>
-        <button class="mode-btn"        id="mode-gpt"  onclick="setMode('gpt')">GPT</button>
-        <button class="mode-btn"        id="mode-dlnn" onclick="setMode('dlnn')">DLNN</button>
-      </div>
-      <!-- MLP stats (shown in MLP mode) -->
-      <div id="mlp-stats" class="hd-stats">
-        <div class="stat-chip">Параметры <span class="val" id="stat-params">—</span></div>
-        <div class="stat-chip">Словарь <span class="val" id="stat-vocab">—</span></div>
-        <div class="stat-chip">Точность <span class="val" id="stat-acc">—</span></div>
-        <button class="retrain-btn" id="retrain-btn">⟳ RETRAIN</button>
-      </div>
-      <!-- GPT stats (shown in GPT mode) -->
-      <div id="gpt-stats-hd" class="hd-stats" style="display:none">
-        <div class="stat-chip gpt-c">Параметры <span class="val" id="gpt-stat-params">—</span></div>
-        <div class="stat-chip gpt-c">Vocab <span class="val" id="gpt-stat-vocab">—</span></div>
-        <div class="stat-chip gpt-c">d_model <span class="val" id="gpt-stat-d">—</span></div>
-        <div class="stat-chip gpt-c">Layers×Heads <span class="val" id="gpt-stat-lh">—</span></div>
-      </div>
-      <!-- DLNN stats (shown in DLNN mode) -->
-      <div id="dlnn-stats-hd" class="hd-stats" style="display:none">
-        <div class="stat-chip dlnn-c">Эпоха <span class="val" id="dlnn-epoch-val">—</span></div>
-        <div class="stat-chip dlnn-c">Loss <span class="val" id="dlnn-loss-val">—</span></div>
-        <div class="stat-chip dlnn-c">Acc <span class="val" id="dlnn-acc-val">—</span></div>
-        <div class="stat-chip dlnn-c">Val Loss <span class="val" id="dlnn-vloss-val">—</span></div>
-        <div class="stat-chip dlnn-c">Val Acc <span class="val" id="dlnn-vacc-val">—</span></div>
-      </div>
-      <div class="status-dot"></div>
-    </div>
-  </header>
-
-<!-- ════════════════════════════════════════════════════
-     APP (MLP mode)
-     ════════════════════════════════════════════════════ -->
-<div id="app">
-
-  <!-- ── MAIN ───────────────────────────────────────── -->
+<!-- ════════════════════════════════════════════════════════════
+     MLP APP (original)
+     ════════════════════════════════════════════════════════════ -->
+<div id="app" style="display:none">
   <div id="main-area">
-
-    <!-- Neural network canvas -->
     <div id="nn-panel">
       <div id="nn-title">АРХИТЕКТУРА · ПРЯМОЕ РАСПРОСТРАНЕНИЕ СИГНАЛА</div>
       <canvas id="nn-canvas"></canvas>
       <div id="proc-bar"></div>
-
-      <!-- Neuron detail popup (click on neuron) -->
       <div id="neuron-panel">
         <div class="np-title" id="np-title-el">Кликни на нейрон</div>
         <div class="np-grid">
@@ -96,50 +187,29 @@
         <div class="np-bar"><div class="np-bar-fill" style="width:0%"></div></div>
         <div class="np-pct">0% активности</div>
       </div>
-
-      <!-- Legend -->
       <div id="nn-legend">
         <div class="leg-item"><div class="leg-dot" style="background:#0099ff;box-shadow:0 0 6px #0099ff"></div>Input</div>
-        <div class="leg-item"><div class="leg-dot" style="background:#00ff88;box-shadow:0 0 6px #00ff88"></div>Hidden (ReLU)</div>
-        <div class="leg-item"><div class="leg-dot" style="background:#9944ff;box-shadow:0 0 6px #9944ff"></div>Output (Softmax)</div>
-        <div style="color:#303058">· Клик = детали нейрона</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#00ff88;box-shadow:0 0 6px #00ff88"></div>Hidden</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#9944ff;box-shadow:0 0 6px #9944ff"></div>Output</div>
       </div>
     </div>
-
-    <!-- Chat + info panel -->
     <div id="side-panel">
-      <div id="chat-hdr">
-        <span>💬</span>
-        <span>ЗАПРОСЫ К НЕЙРОННОЙ СЕТИ</span>
-      </div>
-
+      <div id="chat-hdr"><span>💬</span><span>ЗАПРОСЫ К НЕЙРОННОЙ СЕТИ</span></div>
       <div id="chat-messages"></div>
-
-      <!-- Quick examples -->
       <div id="chips-row">
         <span class="chips-label">Попробуй:</span>
         <button class="chip">привет</button>
         <button class="chip">что такое нейрон</button>
         <button class="chip">как ты обучался</button>
-        <button class="chip">что такое ИИ</button>
         <button class="chip">relu функция</button>
-        <button class="chip">кто ты</button>
         <button class="chip">deep learning</button>
-        <button class="chip">спасибо</button>
       </div>
-
-      <!-- Input -->
       <div id="chat-input-row">
-        <input id="chat-input" type="text"
-               placeholder="Задай вопрос нейросети..."
-               autocomplete="off" spellcheck="false">
+        <input id="chat-input" type="text" placeholder="Задай вопрос..." autocomplete="off">
         <button id="send-btn">SEND →</button>
       </div>
     </div>
-
-  </div><!-- /#main-area -->
-
-  <!-- ── BOTTOM TABS ────────────────────────────────── -->
+  </div>
   <div id="bottom-panel">
     <div class="tabs">
       <button class="tab-btn active" data-tab="steps">⚡ ШАГИ</button>
@@ -149,23 +219,9 @@
       <button class="tab-btn" data-tab="chart">📈 ОБУЧЕНИЕ</button>
       <button class="tab-btn" data-tab="about">📚 КАК РАБОТАЕТ</button>
     </div>
-
-    <!-- Steps -->
-    <div class="tab-pane active" id="tab-steps">
-      <span class="pane-empty">← Отправь запрос, чтобы увидеть пошаговое вычисление</span>
-    </div>
-
-    <!-- Layers -->
-    <div class="tab-pane" id="tab-layers">
-      <span class="pane-empty">← Отправь запрос для просмотра активаций</span>
-    </div>
-
-    <!-- Confidence -->
-    <div class="tab-pane" id="tab-confidence">
-      <span class="pane-empty">← Отправь запрос для просмотра вероятностей</span>
-    </div>
-
-    <!-- Weights -->
+    <div class="tab-pane active" id="tab-steps"><span class="pane-empty">← Отправь запрос</span></div>
+    <div class="tab-pane" id="tab-layers"><span class="pane-empty">← Отправь запрос</span></div>
+    <div class="tab-pane" id="tab-confidence"><span class="pane-empty">← Отправь запрос</span></div>
     <div class="tab-pane" id="tab-weights">
       <div class="wt-left">
         <div class="wt-label">ВЫБЕРИ СЛОЙ</div>
@@ -180,331 +236,136 @@
       </div>
       <div class="wt-right">
         <div class="wt-label">ТЕПЛОВАЯ КАРТА ВЕСОВ</div>
-        <div id="wc-wrap">
-          <canvas id="weight-canvas" width="400" height="160"></canvas>
-        </div>
+        <div id="wc-wrap"><canvas id="weight-canvas" width="400" height="160"></canvas></div>
         <div class="w-legend">
           <span class="wl-neg">■ Отрицательный</span>
           <span class="wl-zer">■ Нулевой</span>
           <span class="wl-pos">■ Положительный</span>
         </div>
-        <div style="font-size:9px;color:var(--text3)">
-          Ячейка = один вес w[i][j]. Красный = тормозит, Зелёный = возбуждает
-        </div>
       </div>
     </div>
-
-    <!-- Training chart -->
     <div class="tab-pane" id="tab-chart">
       <div class="chart-col" id="chart-loss-wrap">
-        <div class="chart-lbl">ФУНКЦИЯ ПОТЕРЬ (↓ лучше)</div>
+        <div class="chart-lbl">ПОТЕРИ</div>
         <canvas class="chart" id="loss-chart"></canvas>
       </div>
       <div class="chart-col" id="chart-acc-wrap">
-        <div class="chart-lbl">ТОЧНОСТЬ КЛАССИФИКАЦИИ (↑ лучше)</div>
+        <div class="chart-lbl">ТОЧНОСТЬ</div>
         <canvas class="chart" id="acc-chart"></canvas>
       </div>
     </div>
-
-    <!-- GPT Transformer -->
-    <div class="tab-pane" id="tab-gpt">
-
-      <!-- Status row -->
-      <div id="gpt-status-row">
-        <div id="gpt-status-dot" class="gpt-dot-off"></div>
-        <span id="gpt-status-text">Проверяю сервер...</span>
-        <span id="gpt-stats"></span>
-      </div>
-
-      <!-- Not-ready panel -->
-      <div id="gpt-setup-msg">
-        <div class="gpt-setup-title">🤖 GPT Transformer не обучен</div>
-        <div class="gpt-setup-body">
-          <p>Это настоящий GPT-трансформер с самовниманием (Self-Attention), обученный с нуля на NumPy.</p>
-          <div class="gpt-steps-list">
-            <div class="gpt-step"><span class="gst-num">1</span><span>Установи зависимости: <code>pip install numpy flask flask-cors</code></span></div>
-            <div class="gpt-step"><span class="gst-num">2</span><span>Обучи модель: <code>python train_gpt.py</code> &nbsp;(~5–15 мин)</span></div>
-            <div class="gpt-step"><span class="gst-num">3</span><span>Запусти сервер: <code>python server.py</code></span></div>
-            <div class="gpt-step"><span class="gst-num">4</span><span>Открой <code>http://localhost:5000</code> и вернись на эту вкладку</span></div>
-          </div>
-          <div class="gpt-arch-preview">
-            <div class="gap-row"><span class="gap-label">Архитектура:</span> CharTokenizer → TokenEmb(128) + PosEmb → 4×[LayerNorm → MultiHeadAttn(4 heads) → FFN(512)] → LayerNorm → Linear → Softmax</div>
-            <div class="gap-row"><span class="gap-label">Параметры:</span> ~700K–1M (зависит от словаря)</div>
-            <div class="gap-row"><span class="gap-label">Обучение:</span> Adam, lr=3e-3, 300 эпох, символьный уровень</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Ready panel -->
-      <div id="gpt-ready-panel" style="display:none">
-        <!-- Generate controls -->
-        <div class="gpt-controls">
-          <div class="gpt-ctrl-group">
-            <label class="gpt-label">ПРОМПТ</label>
-            <input id="gpt-prompt" type="text" class="gpt-input"
-                   placeholder="Нейронная сеть — это..." value="Нейронная сеть ">
-          </div>
-          <div class="gpt-ctrl-group">
-            <label class="gpt-label">ТОКЕНОВ</label>
-            <input id="gpt-maxnew" type="range" min="50" max="400" value="200" class="gpt-range">
-            <span id="gpt-maxnew-val">200</span>
-          </div>
-          <div class="gpt-ctrl-group">
-            <label class="gpt-label">ТЕМП.</label>
-            <input id="gpt-temp" type="range" min="1" max="20" value="8" class="gpt-range">
-            <span id="gpt-temp-val">0.8</span>
-          </div>
-          <div class="gpt-ctrl-group">
-            <label class="gpt-label">TOP-K</label>
-            <input id="gpt-topk" type="range" min="1" max="80" value="40" class="gpt-range">
-            <span id="gpt-topk-val">40</span>
-          </div>
-          <button id="gpt-gen-btn" class="gpt-gen-btn" onclick="gptGenerate()">▶ ГЕНЕРИРОВАТЬ</button>
-        </div>
-
-        <!-- Output area -->
-        <div class="gpt-out-wrap">
-          <div class="gpt-out-label">СГЕНЕРИРОВАННЫЙ ТЕКСТ</div>
-          <div id="gpt-output" class="gpt-output">
-            <span class="gpt-out-placeholder">Нажми ▶ ГЕНЕРИРОВАТЬ</span>
-          </div>
-        </div>
-
-        <!-- Attention heatmap -->
-        <div class="gpt-attn-wrap" id="gpt-attn-wrap" style="display:none">
-          <div class="gpt-attn-label">КАРТА ВНИМАНИЯ (последний блок, последняя позиция)</div>
-          <div class="gpt-attn-heads" id="gpt-attn-heads"></div>
-          <div class="gpt-attn-hint">Яркость = насколько сильно токен обращает внимание на предыдущие позиции</div>
-        </div>
-      </div>
-
-    </div>
-
-    <!-- About / How it works -->
     <div class="tab-pane" id="tab-about">
-
       <div class="about-card">
         <div class="about-card-title">🧠 АРХИТЕКТУРА MLP</div>
         <div class="formula">Input(vocab) → Dense(48,ReLU) → Dense(32,ReLU) → Dense(24,ReLU) → Softmax(15)</div>
-        <p>
-          Каждый нейрон: <span class="blue">z = Σᵢ(wᵢ·xᵢ) + b</span><br>
-          Активация: <span class="green">a = f(z)</span><br>
-          ReLU: f(z) = max(0, z)<br>
-          Softmax: f(zᵢ) = eᶻⁱ / Σⱼeᶻʲ
-        </p>
       </div>
-
-      <div class="about-card">
-        <div class="about-card-title">📝 NLP КОНВЕЙЕР</div>
-        <p>
-          <span class="hi">"привет как дела"</span><br>
-          → токенизация: ["привет","как","дела"]<br>
-          → словарь (236 слов) → поиск<br>
-          → bag-of-words: [0,0,1,0,1,0,1,…]<br>
-          → forward pass → softmax → <span class="green">ответ</span>
-        </p>
-      </div>
-
-      <div class="about-card">
-        <div class="about-card-title">📉 ОБУЧЕНИЕ</div>
-        <p>
-          <span class="hi">1.</span> Forward pass → предсказание<br>
-          <span class="hi">2.</span> Loss: L = −Σ yᵢ·log(ŷᵢ)<br>
-          <span class="hi">3.</span> Backprop: chain rule<br>
-          <span class="hi">4.</span> Adam optimizer<br>
-          <span class="hi">5.</span> Повторить 500-700 раз
-        </p>
-      </div>
-
-      <div class="about-card">
-        <div class="about-card-title">⚡ ADAM OPTIMIZER</div>
-        <p>
-          m = β₁·m + (1-β₁)·∇<br>
-          v = β₂·v + (1-β₂)·∇²<br>
-          m̂ = m / (1-β₁ᵗ)<br>
-          <span class="blue">θ = θ − lr·m̂/(√v̂+ε)</span><br>
-          <span style="color:var(--text3)">β₁=0.9, β₂=0.999, lr=0.001</span>
-        </p>
-      </div>
-
-      <div class="about-card">
-        <div class="about-card-title">🔮 XAVIER INIT</div>
-        <p>
-          Предотвращает затухание/взрыв<br>
-          градиентов при запуске:<br>
-          <span class="blue">limit = √(6 / (nᵢₙ + nₒᵤₜ))</span><br>
-          W ~ Uniform(−limit, +limit)
-        </p>
-      </div>
-
-      <div class="about-card">
-        <div class="about-card-title">🎯 BACKPROP</div>
-        <p>
-          dZ = dA · f'(z)  — через акт.<br>
-          dW = Xᵀ·dZ / batch<br>
-          dX = dZ·Wᵀ  — для пред. слоя<br>
-          <span class="green">∂L/∂Z = ŷ − y</span>  (softmax+CE)
-        </p>
-      </div>
-
     </div>
-
-  </div><!-- /#bottom-panel -->
-
+  </div>
 </div><!-- /#app -->
 
-<!-- ════════════════════════════════════════════════════
-     GPT MODE — Full Transformer Visualization
-     ════════════════════════════════════════════════════ -->
+<!-- ════════════════════════════════════════════════════════════
+     GPT MODE
+     ════════════════════════════════════════════════════════════ -->
 <div id="gpt-mode" style="display:none">
-
-  <!-- ── GPT Main Area ─────────────────────────────── -->
   <div id="gpt-main">
-
-    <!-- LEFT: Transformer flow canvas + QK viewer -->
     <div id="gpt-left">
-      <div class="gpt-panel-title">
-        АРХИТЕКТУРА ТРАНСФОРМЕРА · СИГНАЛ В РЕАЛЬНОМ ВРЕМЕНИ
+      <div class="gpt-panel-title">АРХИТЕКТУРА ТРАНСФОРМЕРА
         <span id="gpt-gen-status" class="gpt-gen-status"></span>
       </div>
-      <div id="gpt-flow-wrap">
-        <canvas id="gpt-flow-canvas"></canvas>
-      </div>
+      <div id="gpt-flow-wrap"><canvas id="gpt-flow-canvas"></canvas></div>
     </div>
-
-    <!-- RIGHT: Controls + generation display -->
     <div id="gpt-right">
-
-      <!-- Generation controls -->
       <div id="gpt-ctrl-panel">
         <div class="gpt-ctrl-row">
-          <input id="gpt-prompt-inp" class="gpt-prompt-inp" type="text"
-                 value="Нейронная сеть " placeholder="Введи промпт...">
+          <input id="gpt-prompt-inp" class="gpt-prompt-inp" type="text" value="Нейронная сеть ">
         </div>
         <div class="gpt-ctrl-row gpt-sliders">
-          <div class="gpt-sl-group">
-            <label>ТОКЕНОВ</label>
-            <input id="sl-maxnew" type="range" min="20" max="300" value="150">
-            <span id="sl-maxnew-v">150</span>
-          </div>
-          <div class="gpt-sl-group">
-            <label>ТЕМП.</label>
-            <input id="sl-temp" type="range" min="1" max="20" value="8">
-            <span id="sl-temp-v">0.8</span>
-          </div>
-          <div class="gpt-sl-group">
-            <label>TOP-K</label>
-            <input id="sl-topk" type="range" min="1" max="80" value="40">
-            <span id="sl-topk-v">40</span>
-          </div>
-          <div class="gpt-sl-group">
-            <label>DELAY(ms)</label>
-            <input id="sl-delay" type="range" min="0" max="200" value="30">
-            <span id="sl-delay-v">30</span>
-          </div>
+          <div class="gpt-sl-group"><label>ТОКЕНОВ</label><input id="sl-maxnew" type="range" min="20" max="300" value="150"><span id="sl-maxnew-v">150</span></div>
+          <div class="gpt-sl-group"><label>ТЕМП.</label><input id="sl-temp" type="range" min="1" max="20" value="8"><span id="sl-temp-v">0.8</span></div>
+          <div class="gpt-sl-group"><label>TOP-K</label><input id="sl-topk" type="range" min="1" max="80" value="40"><span id="sl-topk-v">40</span></div>
+          <div class="gpt-sl-group"><label>DELAY</label><input id="sl-delay" type="range" min="0" max="200" value="30"><span id="sl-delay-v">30</span></div>
         </div>
         <div class="gpt-ctrl-row gpt-btns">
           <button id="gpt-start-btn" class="gpt-btn-start" onclick="gptStart()">▶ ГЕНЕРИРОВАТЬ</button>
           <button id="gpt-stop-btn"  class="gpt-btn-stop"  onclick="gptStop()" disabled>■ СТОП</button>
-          <button class="gpt-btn-clear" onclick="gptClear()">✕ ОЧИСТИТЬ</button>
+          <button class="gpt-btn-clear" onclick="gptClear()">✕</button>
         </div>
       </div>
-
-      <!-- Generated text display -->
-      <div class="gpt-panel-title">ГЕНЕРАЦИЯ ТЕКСТА
-        <span style="color:var(--text3);font-family:JetBrains Mono;font-size:9px"> · hover токен = внимание</span>
-      </div>
+      <div class="gpt-panel-title">ГЕНЕРАЦИЯ ТЕКСТА</div>
       <div id="gpt-gen-display" class="gpt-gen-display"></div>
-
-      <!-- Token counter -->
-      <div id="gpt-token-count" class="gpt-token-count">0 токенов сгенерировано</div>
+      <div id="gpt-token-count" class="gpt-token-count">0 токенов</div>
     </div>
-  </div><!-- /#gpt-main -->
-
-  <!-- ── GPT Bottom Tabs ──────────────────────────── -->
+  </div>
   <div id="gpt-bottom">
     <div class="gpt-tabs">
       <button class="gpt-tab-btn active" data-gtab="attention">👁 ВНИМАНИЕ</button>
       <button class="gpt-tab-btn" data-gtab="probs">📊 ВЕРОЯТНОСТИ</button>
       <button class="gpt-tab-btn" data-gtab="activations">⚡ АКТИВАЦИИ FFN</button>
-      <button class="gpt-tab-btn" data-gtab="residual">〰 RESIDUAL STREAM</button>
-      <button class="gpt-tab-btn" data-gtab="qk">🔬 Q·Kᵀ МАТРИЦА</button>
+      <button class="gpt-tab-btn" data-gtab="residual">〰 RESIDUAL</button>
+      <button class="gpt-tab-btn" data-gtab="qk">🔬 Q·Kᵀ</button>
       <button class="gpt-tab-btn" data-gtab="arch">📐 АРХИТЕКТУРА</button>
     </div>
-
-    <!-- Attention tab -->
     <div class="gpt-tab-pane active" id="gtab-attention">
-      <div class="gtab-hint">Матрицы внимания (softmax(QKᵀ/√dₖ)) — каждый слой × каждая голова · строка = откуда смотрим, столбец = куда</div>
+      <div class="gtab-hint">Матрицы внимания по слоям и головам</div>
       <div id="gpt-attn-grid" class="gpt-attn-grid"></div>
     </div>
-
-    <!-- Probabilities tab -->
     <div class="gpt-tab-pane" id="gtab-probs">
-      <div class="gtab-hint">Распределение вероятностей p = softmax(logits/T) для следующего токена — до применения top-k</div>
+      <div class="gtab-hint">Распределение вероятностей для следующего токена</div>
       <div id="gpt-prob-chart" class="gpt-prob-chart"></div>
     </div>
-
-    <!-- Activations tab -->
     <div class="gpt-tab-pane" id="gtab-activations">
-      <div class="gtab-hint">Активации GELU в FFN-слоях — зелёный = активный нейрон, красный = подавленный · строки = позиции токенов, столбцы = нейроны</div>
-      <div id="gpt-act-wrap" class="gpt-act-wrap">
-        <canvas id="gpt-act-canvas"></canvas>
-      </div>
+      <div class="gtab-hint">Активации GELU в FFN-слоях</div>
+      <div id="gpt-act-wrap" class="gpt-act-wrap"><canvas id="gpt-act-canvas"></canvas></div>
     </div>
-
-    <!-- Residual stream tab -->
     <div class="gpt-tab-pane" id="gtab-residual">
-      <div class="gtab-hint">Норма ‖x‖ скрытого состояния (residual stream) по позициям токенов — каждая линия = слой</div>
-      <div id="gpt-res-wrap" class="gpt-res-wrap">
-        <canvas id="gpt-res-canvas"></canvas>
-      </div>
+      <div class="gtab-hint">Норма residual stream по позициям</div>
+      <div id="gpt-res-wrap" class="gpt-res-wrap"><canvas id="gpt-res-canvas"></canvas></div>
     </div>
-
-    <!-- QK raw matrix tab -->
     <div class="gpt-tab-pane" id="gtab-qk">
-      <div class="gtab-hint">Сырые оценки Q·Kᵀ/√dₖ (до softmax и маски) — что модель "хочет" посмотреть</div>
+      <div class="gtab-hint">Сырые Q·Kᵀ оценки до softmax</div>
       <div class="gpt-qk-controls">
         <label>Блок: <select id="qk-layer-sel"></select></label>
         <label>Голова: <select id="qk-head-sel"></select></label>
       </div>
-      <div id="gpt-qk-wrap" class="gpt-qk-wrap">
-        <canvas id="gpt-qk-canvas"></canvas>
-      </div>
+      <div id="gpt-qk-wrap" class="gpt-qk-wrap"><canvas id="gpt-qk-canvas"></canvas></div>
     </div>
-
-    <!-- Architecture tab -->
     <div class="gpt-tab-pane" id="gtab-arch">
       <div class="gpt-arch-info" id="gpt-arch-info">
-        <div class="gai-title">GPT TRANSFORMER — АРХИТЕКТУРА</div>
-        <div class="gai-formula">
-          TokenEmb(d) + PosEmb(d) → <b>N×</b>[LN → MHA(H heads) → +res → LN → FFN(4d, GELU) → +res] → LN → Linear → Softmax
-        </div>
+        <div class="gai-title">GPT TRANSFORMER</div>
+        <div class="gai-formula">TokenEmb + PosEmb → N×[LN → MHA → +res → LN → FFN(GELU) → +res] → LN → Softmax</div>
         <div class="gai-grid" id="gai-params-grid"></div>
         <div class="gai-math">
-          <div class="gai-math-row"><span class="gai-label">Self-Attention:</span> A = softmax(QKᵀ / √dₖ + mask) · V</div>
-          <div class="gai-math-row"><span class="gai-label">GELU:</span> x · Φ(x) ≈ 0.5x(1 + tanh(√(2/π)(x + 0.044715x³)))</div>
-          <div class="gai-math-row"><span class="gai-label">LayerNorm:</span> γ(x − μ)/√(σ²+ε) + β</div>
-          <div class="gai-math-row"><span class="gai-label">Causal mask:</span> mask[i,j] = −∞ если j > i (не смотрим в будущее)</div>
-          <div class="gai-math-row"><span class="gai-label">Generation:</span> авторегрессия — предсказываем один токен, добавляем к контексту, повторяем</div>
+          <div class="gai-math-row"><span class="gai-label">Self-Attention:</span> A = softmax(QKᵀ/√dₖ + mask)·V</div>
+          <div class="gai-math-row"><span class="gai-label">GELU:</span> x·Φ(x) ≈ 0.5x(1+tanh(√(2/π)(x+0.044715x³)))</div>
+          <div class="gai-math-row"><span class="gai-label">LayerNorm:</span> γ(x−μ)/√(σ²+ε)+β</div>
         </div>
       </div>
     </div>
-
-  </div><!-- /#gpt-bottom -->
-
+  </div>
 </div><!-- /#gpt-mode -->
 
-<!-- ════════════════════════════════════════════════════
-     DLNN MODE — Deep Learning Neural Network Playground
-     ════════════════════════════════════════════════════ -->
-<div id="dlnn-mode" style="display:none">
+<!-- ════════════════════════════════════════════════════════════
+     WORKSPACE SCREEN — DLNN model editor
+     ════════════════════════════════════════════════════════════ -->
+<div id="workspace-screen" style="display:none">
+
+  <!-- Workspace header bar -->
+  <div id="ws-bar">
+    <button class="ws-back-btn" onclick="backToDashboard()">← Мои модели</button>
+    <span id="ws-model-name" class="ws-model-name">Модель</span>
+    <div class="ws-bar-right">
+      <span id="dlnn-status" class="dlnn-status-text"></span>
+    </div>
+  </div>
+
+  <!-- Progress bar -->
+  <div class="dlnn-prog-track ws-prog"><div id="dlnn-progress" class="dlnn-prog-fill" style="width:0%"></div></div>
 
   <div id="dlnn-layout">
 
-    <!-- ── LEFT COLUMN: architecture builder + controls ── -->
+    <!-- ── LEFT: controls ── -->
     <div id="dlnn-ctrl-col">
 
-      <!-- Dataset -->
       <div class="dlnn-section">
         <div class="dlnn-section-title">ДАТАСЕТ</div>
         <select id="dlnn-dataset" class="dlnn-sel">
@@ -535,17 +396,15 @@
         </div>
       </div>
 
-      <!-- Architecture builder -->
       <div class="dlnn-section">
         <div class="dlnn-section-title">АРХИТЕКТУРА
           <button class="dlnn-btn-sm" id="dlnn-add-layer-btn">+ слой</button>
         </div>
-        <div class="dlnn-arch-fixed">Input (2)</div>
+        <div class="dlnn-arch-fixed">Input (2 признака)</div>
         <div id="dlnn-layer-list"></div>
-        <div class="dlnn-arch-fixed" id="dlnn-output-lbl">Output (3)</div>
+        <div class="dlnn-arch-fixed" id="dlnn-output-lbl">Output (N классов)</div>
       </div>
 
-      <!-- Training params -->
       <div class="dlnn-section">
         <div class="dlnn-section-title">ОБУЧЕНИЕ</div>
         <div class="dlnn-row">
@@ -563,7 +422,7 @@
           <label>Оптимизатор</label>
           <select id="dlnn-opt" class="dlnn-sel-sm">
             <option value="adam" selected>Adam</option>
-            <option value="sgd">SGD</option>
+            <option value="sgd">SGD momentum</option>
           </select>
         </div>
         <div class="dlnn-row">
@@ -583,22 +442,15 @@
         </div>
       </div>
 
-      <!-- Buttons -->
       <div class="dlnn-btns">
         <button id="dlnn-start-btn" class="dlnn-btn-primary">▶ ОБУЧИТЬ</button>
         <button id="dlnn-stop-btn"  class="dlnn-btn-stop" disabled>■ СТОП</button>
-        <button id="dlnn-reset-btn" class="dlnn-btn-ghost">↺ СБРОС</button>
-      </div>
-
-      <!-- Status + progress -->
-      <div class="dlnn-status-wrap">
-        <div id="dlnn-status" class="dlnn-status-text"></div>
-        <div class="dlnn-prog-track"><div id="dlnn-progress" class="dlnn-prog-fill" style="width:0%"></div></div>
+        <button id="dlnn-reset-btn" class="dlnn-btn-ghost">↺</button>
       </div>
 
     </div><!-- /#dlnn-ctrl-col -->
 
-    <!-- ── CENTER: Decision boundary ── -->
+    <!-- ── CENTER: boundary ── -->
     <div id="dlnn-center-col">
       <div class="dlnn-panel-title">ГРАНИЦА РЕШЕНИЙ · ПРОСТРАНСТВО ПРИЗНАКОВ</div>
       <div id="dlnn-boundary-wrap">
@@ -606,9 +458,8 @@
       </div>
     </div>
 
-    <!-- ── RIGHT COLUMN: visualisations tabs ── -->
+    <!-- ── RIGHT: vis tabs ── -->
     <div id="dlnn-right-col">
-
       <div class="dlnn-tabs">
         <button class="dlnn-tab-btn active" data-tab="network">🧠 СЕТЬ</button>
         <button class="dlnn-tab-btn" data-tab="loss">📈 ПОТЕРИ</button>
@@ -616,17 +467,13 @@
         <button class="dlnn-tab-btn" data-tab="weights">🔮 ВЕСА</button>
       </div>
 
-      <!-- Network diagram -->
-      <div class="dlnn-tab-pane" data-tab="network" style="">
-        <div class="dlnn-tab-hint">Нейроны окрашены по активации · Рёбра по весам</div>
-        <div id="dlnn-net-wrap">
-          <canvas id="dlnn-net-canvas"></canvas>
-        </div>
+      <div class="dlnn-tab-pane" data-tab="network">
+        <div class="dlnn-tab-hint">Нейроны: цвет = активация · Рёбра: толщина = вес</div>
+        <div id="dlnn-net-wrap"><canvas id="dlnn-net-canvas"></canvas></div>
       </div>
 
-      <!-- Loss chart -->
       <div class="dlnn-tab-pane" data-tab="loss" style="display:none">
-        <div class="dlnn-tab-hint">Train/Val loss и точность по эпохам</div>
+        <div class="dlnn-tab-hint">Train/Val loss и точность</div>
         <div class="dlnn-loss-btns">
           <button class="dlnn-mode-btn active" onclick="dlnnLossMode(this,'loss')">Loss</button>
           <button class="dlnn-mode-btn" onclick="dlnnLossMode(this,'acc')">Accuracy</button>
@@ -634,37 +481,38 @@
         <div id="dlnn-loss-wrap"><canvas id="dlnn-loss-canvas"></canvas></div>
       </div>
 
-      <!-- Gradients -->
       <div class="dlnn-tab-pane" data-tab="grads" style="display:none">
-        <div class="dlnn-tab-hint">Нормы градиентов (синий) и весов (оранжевый) по слоям</div>
+        <div class="dlnn-tab-hint">Нормы градиентов (синий) и весов (оранжевый)</div>
         <div id="dlnn-grad-bars"></div>
       </div>
 
-      <!-- Weight heatmaps -->
       <div class="dlnn-tab-pane" data-tab="weights" style="display:none">
-        <div class="dlnn-tab-hint">Тепловые карты матриц весов (синий = +, красный = −)</div>
+        <div class="dlnn-tab-hint">Тепловые карты матриц весов</div>
         <div id="dlnn-weight-heatmap"></div>
       </div>
-
-    </div><!-- /#dlnn-right-col -->
+    </div>
 
   </div><!-- /#dlnn-layout -->
-
-</div><!-- /#dlnn-mode -->
+</div><!-- /#workspace-screen -->
 
 <!-- Tooltip -->
 <div id="nn-tooltip"></div>
 
-<!-- Scripts -->
+<!-- ── Scripts ──────────────────────────────────────────────── -->
 <script src="js/nn.js"></script>
 <script src="js/chatbot.js"></script>
 <script src="js/vis.js"></script>
 <script src="js/gpt.js"></script>
 <script src="js/gpt_vis.js"></script>
 <script src="js/dlnn_vis.js"></script>
+<script src="js/platform.js"></script>
 <script src="js/app.js"></script>
 <script src="js/gpt_app.js"></script>
 <script src="js/dlnn_app.js"></script>
+<script>
+  // Boot platform on load
+  window.addEventListener('DOMContentLoaded', platformInit);
+</script>
 
 </body>
 </html>
