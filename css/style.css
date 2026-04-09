@@ -1310,15 +1310,15 @@ canvas.chart { flex: 1; border: 1px solid var(--b0); border-radius: var(--r8); b
   display: flex; align-items: center; gap: 6px;
   margin-bottom: 5px; font-size: 10px; color: var(--text2);
 }
-.dlnn-row label { min-width: 55px; color: var(--text3); font-size: 9px; }
+.dlnn-row label { min-width: 55px; color: var(--text2); font-size: 9px; }
 .dlnn-row input[type=range] { flex: 1; accent-color: var(--green); }
 .dlnn-rv { min-width: 38px; text-align: right; color: var(--green); font-size: 10px; }
 
 .dlnn-sel, .dlnn-sel-sm {
-  background: var(--bg3);
-  border: 1px solid var(--b1);
+  background: rgba(20,20,50,.9);
+  border: 1px solid rgba(80,80,200,.35);
   border-radius: var(--r4);
-  color: var(--text);
+  color: #d0d0f0;
   font-family: inherit; font-size: 10px;
   padding: 3px 6px; width: 100%;
 }
@@ -1337,18 +1337,22 @@ canvas.chart { flex: 1; border: 1px solid var(--b0); border-radius: var(--r8); b
 .dlnn-layer-row {
   display: flex; align-items: center; gap: 4px;
   margin-bottom: 4px;
+  background: rgba(0,150,255,.06);
+  border: 1px solid rgba(0,150,255,.12);
+  border-radius: var(--r4);
+  padding: 3px 5px;
 }
-.dlnn-lbl { font-size: 9px; color: var(--text3); min-width: 16px; }
+.dlnn-lbl { font-size: 9px; color: var(--text2); min-width: 16px; }
 .dlnn-neurons {
   width: 52px; padding: 3px 5px;
-  background: var(--bg3); border: 1px solid var(--b1);
-  border-radius: var(--r4); color: var(--text);
+  background: rgba(20,20,50,.9); border: 1px solid rgba(80,80,200,.35);
+  border-radius: var(--r4); color: #d0d0f0;
   font-family: inherit; font-size: 10px;
 }
 .dlnn-act {
   flex: 1;
-  background: var(--bg3); border: 1px solid var(--b1);
-  border-radius: var(--r4); color: var(--text);
+  background: rgba(20,20,50,.9); border: 1px solid rgba(80,80,200,.35);
+  border-radius: var(--r4); color: #d0d0f0;
   font-family: inherit; font-size: 9px;
   padding: 3px 4px;
 }
