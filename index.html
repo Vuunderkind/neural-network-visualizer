@@ -25,12 +25,9 @@
 </div>
 
 <!-- ════════════════════════════════════════════════════
-     APP
+     SHARED HEADER (visible in both MLP and GPT modes)
      ════════════════════════════════════════════════════ -->
-<div id="app">
-
-  <!-- ── HEADER ─────────────────────────────────────── -->
-  <header id="header">
+<header id="header">
     <div class="hd-left">
       <div class="hd-logo">🧠</div>
       <div class="hd-title">
@@ -40,14 +37,33 @@
     </div>
 
     <div class="hd-right">
-      <div class="stat-chip">Параметры <span class="val" id="stat-params">—</span></div>
-      <div class="stat-chip">Словарь <span class="val" id="stat-vocab">—</span></div>
-      <div class="stat-chip">Классы <span class="val" id="stat-classes">—</span></div>
-      <div class="stat-chip">Точность <span class="val" id="stat-acc">—</span></div>
-      <button class="retrain-btn" id="retrain-btn" onclick="onRetrain()">⟳ RETRAIN</button>
+      <!-- Mode toggle -->
+      <div class="mode-toggle">
+        <button class="mode-btn active" id="mode-mlp" onclick="setMode('mlp')">MLP</button>
+        <button class="mode-btn" id="mode-gpt" onclick="setMode('gpt')">GPT</button>
+      </div>
+      <!-- MLP stats (shown in MLP mode) -->
+      <div id="mlp-stats" class="hd-stats">
+        <div class="stat-chip">Параметры <span class="val" id="stat-params">—</span></div>
+        <div class="stat-chip">Словарь <span class="val" id="stat-vocab">—</span></div>
+        <div class="stat-chip">Точность <span class="val" id="stat-acc">—</span></div>
+        <button class="retrain-btn" id="retrain-btn">⟳ RETRAIN</button>
+      </div>
+      <!-- GPT stats (shown in GPT mode) -->
+      <div id="gpt-stats-hd" class="hd-stats" style="display:none">
+        <div class="stat-chip gpt-c">Параметры <span class="val" id="gpt-stat-params">—</span></div>
+        <div class="stat-chip gpt-c">Vocab <span class="val" id="gpt-stat-vocab">—</span></div>
+        <div class="stat-chip gpt-c">d_model <span class="val" id="gpt-stat-d">—</span></div>
+        <div class="stat-chip gpt-c">Layers×Heads <span class="val" id="gpt-stat-lh">—</span></div>
+      </div>
       <div class="status-dot"></div>
     </div>
   </header>
+
+<!-- ════════════════════════════════════════════════════
+     APP (MLP mode)
+     ════════════════════════════════════════════════════ -->
+<div id="app">
 
   <!-- ── MAIN ───────────────────────────────────────── -->
   <div id="main-area">
@@ -122,7 +138,6 @@
       <button class="tab-btn" data-tab="confidence">📊 УВЕРЕННОСТЬ</button>
       <button class="tab-btn" data-tab="weights">🔮 ВЕСА</button>
       <button class="tab-btn" data-tab="chart">📈 ОБУЧЕНИЕ</button>
-      <button class="tab-btn gpt-tab" data-tab="gpt">🤖 GPT TRANSFORMER</button>
       <button class="tab-btn" data-tab="about">📚 КАК РАБОТАЕТ</button>
     </div>
 
@@ -329,6 +344,147 @@
 
 </div><!-- /#app -->
 
+<!-- ════════════════════════════════════════════════════
+     GPT MODE — Full Transformer Visualization
+     ════════════════════════════════════════════════════ -->
+<div id="gpt-mode" style="display:none">
+
+  <!-- ── GPT Main Area ─────────────────────────────── -->
+  <div id="gpt-main">
+
+    <!-- LEFT: Transformer flow canvas + QK viewer -->
+    <div id="gpt-left">
+      <div class="gpt-panel-title">
+        АРХИТЕКТУРА ТРАНСФОРМЕРА · СИГНАЛ В РЕАЛЬНОМ ВРЕМЕНИ
+        <span id="gpt-gen-status" class="gpt-gen-status"></span>
+      </div>
+      <div id="gpt-flow-wrap">
+        <canvas id="gpt-flow-canvas"></canvas>
+      </div>
+    </div>
+
+    <!-- RIGHT: Controls + generation display -->
+    <div id="gpt-right">
+
+      <!-- Generation controls -->
+      <div id="gpt-ctrl-panel">
+        <div class="gpt-ctrl-row">
+          <input id="gpt-prompt-inp" class="gpt-prompt-inp" type="text"
+                 value="Нейронная сеть " placeholder="Введи промпт...">
+        </div>
+        <div class="gpt-ctrl-row gpt-sliders">
+          <div class="gpt-sl-group">
+            <label>ТОКЕНОВ</label>
+            <input id="sl-maxnew" type="range" min="20" max="300" value="150">
+            <span id="sl-maxnew-v">150</span>
+          </div>
+          <div class="gpt-sl-group">
+            <label>ТЕМП.</label>
+            <input id="sl-temp" type="range" min="1" max="20" value="8">
+            <span id="sl-temp-v">0.8</span>
+          </div>
+          <div class="gpt-sl-group">
+            <label>TOP-K</label>
+            <input id="sl-topk" type="range" min="1" max="80" value="40">
+            <span id="sl-topk-v">40</span>
+          </div>
+          <div class="gpt-sl-group">
+            <label>DELAY(ms)</label>
+            <input id="sl-delay" type="range" min="0" max="200" value="30">
+            <span id="sl-delay-v">30</span>
+          </div>
+        </div>
+        <div class="gpt-ctrl-row gpt-btns">
+          <button id="gpt-start-btn" class="gpt-btn-start" onclick="gptStart()">▶ ГЕНЕРИРОВАТЬ</button>
+          <button id="gpt-stop-btn"  class="gpt-btn-stop"  onclick="gptStop()" disabled>■ СТОП</button>
+          <button class="gpt-btn-clear" onclick="gptClear()">✕ ОЧИСТИТЬ</button>
+        </div>
+      </div>
+
+      <!-- Generated text display -->
+      <div class="gpt-panel-title">ГЕНЕРАЦИЯ ТЕКСТА
+        <span style="color:var(--text3);font-family:JetBrains Mono;font-size:9px"> · hover токен = внимание</span>
+      </div>
+      <div id="gpt-gen-display" class="gpt-gen-display"></div>
+
+      <!-- Token counter -->
+      <div id="gpt-token-count" class="gpt-token-count">0 токенов сгенерировано</div>
+    </div>
+  </div><!-- /#gpt-main -->
+
+  <!-- ── GPT Bottom Tabs ──────────────────────────── -->
+  <div id="gpt-bottom">
+    <div class="gpt-tabs">
+      <button class="gpt-tab-btn active" data-gtab="attention">👁 ВНИМАНИЕ</button>
+      <button class="gpt-tab-btn" data-gtab="probs">📊 ВЕРОЯТНОСТИ</button>
+      <button class="gpt-tab-btn" data-gtab="activations">⚡ АКТИВАЦИИ FFN</button>
+      <button class="gpt-tab-btn" data-gtab="residual">〰 RESIDUAL STREAM</button>
+      <button class="gpt-tab-btn" data-gtab="qk">🔬 Q·Kᵀ МАТРИЦА</button>
+      <button class="gpt-tab-btn" data-gtab="arch">📐 АРХИТЕКТУРА</button>
+    </div>
+
+    <!-- Attention tab -->
+    <div class="gpt-tab-pane active" id="gtab-attention">
+      <div class="gtab-hint">Матрицы внимания (softmax(QKᵀ/√dₖ)) — каждый слой × каждая голова · строка = откуда смотрим, столбец = куда</div>
+      <div id="gpt-attn-grid" class="gpt-attn-grid"></div>
+    </div>
+
+    <!-- Probabilities tab -->
+    <div class="gpt-tab-pane" id="gtab-probs">
+      <div class="gtab-hint">Распределение вероятностей p = softmax(logits/T) для следующего токена — до применения top-k</div>
+      <div id="gpt-prob-chart" class="gpt-prob-chart"></div>
+    </div>
+
+    <!-- Activations tab -->
+    <div class="gpt-tab-pane" id="gtab-activations">
+      <div class="gtab-hint">Активации GELU в FFN-слоях — зелёный = активный нейрон, красный = подавленный · строки = позиции токенов, столбцы = нейроны</div>
+      <div id="gpt-act-wrap" class="gpt-act-wrap">
+        <canvas id="gpt-act-canvas"></canvas>
+      </div>
+    </div>
+
+    <!-- Residual stream tab -->
+    <div class="gpt-tab-pane" id="gtab-residual">
+      <div class="gtab-hint">Норма ‖x‖ скрытого состояния (residual stream) по позициям токенов — каждая линия = слой</div>
+      <div id="gpt-res-wrap" class="gpt-res-wrap">
+        <canvas id="gpt-res-canvas"></canvas>
+      </div>
+    </div>
+
+    <!-- QK raw matrix tab -->
+    <div class="gpt-tab-pane" id="gtab-qk">
+      <div class="gtab-hint">Сырые оценки Q·Kᵀ/√dₖ (до softmax и маски) — что модель "хочет" посмотреть</div>
+      <div class="gpt-qk-controls">
+        <label>Блок: <select id="qk-layer-sel"></select></label>
+        <label>Голова: <select id="qk-head-sel"></select></label>
+      </div>
+      <div id="gpt-qk-wrap" class="gpt-qk-wrap">
+        <canvas id="gpt-qk-canvas"></canvas>
+      </div>
+    </div>
+
+    <!-- Architecture tab -->
+    <div class="gpt-tab-pane" id="gtab-arch">
+      <div class="gpt-arch-info" id="gpt-arch-info">
+        <div class="gai-title">GPT TRANSFORMER — АРХИТЕКТУРА</div>
+        <div class="gai-formula">
+          TokenEmb(d) + PosEmb(d) → <b>N×</b>[LN → MHA(H heads) → +res → LN → FFN(4d, GELU) → +res] → LN → Linear → Softmax
+        </div>
+        <div class="gai-grid" id="gai-params-grid"></div>
+        <div class="gai-math">
+          <div class="gai-math-row"><span class="gai-label">Self-Attention:</span> A = softmax(QKᵀ / √dₖ + mask) · V</div>
+          <div class="gai-math-row"><span class="gai-label">GELU:</span> x · Φ(x) ≈ 0.5x(1 + tanh(√(2/π)(x + 0.044715x³)))</div>
+          <div class="gai-math-row"><span class="gai-label">LayerNorm:</span> γ(x − μ)/√(σ²+ε) + β</div>
+          <div class="gai-math-row"><span class="gai-label">Causal mask:</span> mask[i,j] = −∞ если j > i (не смотрим в будущее)</div>
+          <div class="gai-math-row"><span class="gai-label">Generation:</span> авторегрессия — предсказываем один токен, добавляем к контексту, повторяем</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /#gpt-bottom -->
+
+</div><!-- /#gpt-mode -->
+
 <!-- Tooltip -->
 <div id="nn-tooltip"></div>
 
@@ -336,7 +492,10 @@
 <script src="js/nn.js"></script>
 <script src="js/chatbot.js"></script>
 <script src="js/vis.js"></script>
+<script src="js/gpt.js"></script>
+<script src="js/gpt_vis.js"></script>
 <script src="js/app.js"></script>
+<script src="js/gpt_app.js"></script>
 
 </body>
 </html>
