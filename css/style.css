@@ -1256,3 +1256,232 @@ canvas.chart { flex: 1; border: 1px solid var(--b0); border-radius: var(--r8); b
   border-radius: 0 var(--r4) var(--r4) 0;
 }
 .gai-label { color: var(--blue); font-weight: 700; margin-right: 8px; }
+
+/* ══════════════════════════════════════════════════════════
+   DLNN MODE
+   ══════════════════════════════════════════════════════════ */
+
+#dlnn-mode {
+  position: fixed;
+  top: 58px; left: 0; right: 0; bottom: 0;
+  z-index: 10;
+  background: var(--bg);
+  overflow: hidden;
+  flex-direction: column;  /* when display:flex from JS */
+}
+
+#dlnn-layout {
+  display: grid;
+  grid-template-columns: 220px 1fr 280px;
+  height: 100%;
+  gap: 0;
+}
+
+/* ── Left control column ── */
+#dlnn-ctrl-col {
+  background: var(--glass);
+  border-right: 1px solid var(--b0);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow-y: auto;
+  padding: 10px;
+}
+
+.dlnn-section {
+  margin-bottom: 10px;
+  background: rgba(8,8,28,.55);
+  border: 1px solid var(--b0);
+  border-radius: var(--r8);
+  padding: 8px 10px;
+}
+
+.dlnn-section-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--text3);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+.dlnn-row {
+  display: flex; align-items: center; gap: 6px;
+  margin-bottom: 5px; font-size: 10px; color: var(--text2);
+}
+.dlnn-row label { min-width: 55px; color: var(--text3); font-size: 9px; }
+.dlnn-row input[type=range] { flex: 1; accent-color: var(--green); }
+.dlnn-rv { min-width: 38px; text-align: right; color: var(--green); font-size: 10px; }
+
+.dlnn-sel, .dlnn-sel-sm {
+  background: var(--bg3);
+  border: 1px solid var(--b1);
+  border-radius: var(--r4);
+  color: var(--text);
+  font-family: inherit; font-size: 10px;
+  padding: 3px 6px; width: 100%;
+}
+.dlnn-sel-sm { width: auto; }
+
+.dlnn-arch-fixed {
+  font-size: 9px; color: var(--text3);
+  padding: 3px 8px;
+  background: rgba(0,200,100,.06);
+  border: 1px solid rgba(0,200,100,.15);
+  border-radius: var(--r4);
+  margin-bottom: 4px;
+  text-align: center;
+}
+
+.dlnn-layer-row {
+  display: flex; align-items: center; gap: 4px;
+  margin-bottom: 4px;
+}
+.dlnn-lbl { font-size: 9px; color: var(--text3); min-width: 16px; }
+.dlnn-neurons {
+  width: 52px; padding: 3px 5px;
+  background: var(--bg3); border: 1px solid var(--b1);
+  border-radius: var(--r4); color: var(--text);
+  font-family: inherit; font-size: 10px;
+}
+.dlnn-act {
+  flex: 1;
+  background: var(--bg3); border: 1px solid var(--b1);
+  border-radius: var(--r4); color: var(--text);
+  font-family: inherit; font-size: 9px;
+  padding: 3px 4px;
+}
+.dlnn-btn-sm {
+  background: none; border: 1px solid var(--b1);
+  border-radius: var(--r4); color: var(--text2);
+  font-family: inherit; font-size: 9px;
+  padding: 2px 6px; cursor: pointer;
+  transition: var(--transition);
+}
+.dlnn-btn-sm:hover { border-color: var(--green); color: var(--green); }
+.dlnn-rm-layer { border-color: rgba(255,50,80,.3); color: var(--red); }
+.dlnn-rm-layer:hover { background: rgba(255,50,80,.1); border-color: var(--red); }
+
+.dlnn-btns {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  margin: 6px 0;
+}
+.dlnn-btn-primary {
+  flex: 1;
+  background: linear-gradient(135deg,#00c060,#0088ff);
+  border: none; border-radius: var(--r8);
+  color: #fff; font-family: inherit; font-size: 10px;
+  padding: 8px 10px; cursor: pointer;
+  font-weight: 700; letter-spacing: 1px;
+  transition: var(--transition);
+}
+.dlnn-btn-primary:hover { filter: brightness(1.2); }
+.dlnn-btn-primary:disabled { opacity: .4; cursor: default; }
+.dlnn-btn-stop {
+  flex: 1;
+  background: none; border: 1px solid rgba(255,50,80,.4);
+  border-radius: var(--r8); color: var(--red);
+  font-family: inherit; font-size: 10px;
+  padding: 8px 10px; cursor: pointer;
+  transition: var(--transition);
+}
+.dlnn-btn-stop:hover:not(:disabled) { background: rgba(255,50,80,.1); }
+.dlnn-btn-stop:disabled { opacity: .35; cursor: default; }
+.dlnn-btn-ghost {
+  flex: 1;
+  background: none; border: 1px solid var(--b0);
+  border-radius: var(--r8); color: var(--text2);
+  font-family: inherit; font-size: 10px;
+  padding: 8px 10px; cursor: pointer;
+  transition: var(--transition);
+}
+.dlnn-btn-ghost:hover { border-color: var(--blue); color: var(--blue); }
+
+.dlnn-status-wrap { margin-top: 4px; }
+.dlnn-status-text { font-size: 9px; color: var(--text2); min-height: 14px; }
+.dlnn-prog-track {
+  height: 3px; background: var(--b0); border-radius: 2px;
+  margin-top: 5px; overflow: hidden;
+}
+.dlnn-prog-fill {
+  height: 100%; border-radius: 2px;
+  background: linear-gradient(90deg, var(--green), var(--blue));
+  transition: width .2s linear;
+}
+
+/* ── DLNN header stat chips ── */
+.stat-chip.dlnn-c { border-color: rgba(0,200,100,.2); }
+.stat-chip.dlnn-c .val { color: var(--green); }
+
+/* ── Center: decision boundary ── */
+#dlnn-center-col {
+  display: flex; flex-direction: column;
+  border-right: 1px solid var(--b0);
+}
+.dlnn-panel-title {
+  flex-shrink: 0;
+  font-family: 'Orbitron', monospace;
+  font-size: 9px; letter-spacing: 2px;
+  color: var(--text3); text-transform: uppercase;
+  padding: 8px 12px;
+  background: var(--glass);
+  border-bottom: 1px solid var(--b0);
+}
+#dlnn-boundary-wrap {
+  flex: 1; position: relative; overflow: hidden;
+}
+#dlnn-boundary-canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+}
+
+/* ── Right: tabs + vis ── */
+#dlnn-right-col {
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.dlnn-tabs {
+  display: flex; flex-wrap: wrap; gap: 2px;
+  padding: 6px 8px;
+  background: var(--glass);
+  border-bottom: 1px solid var(--b0);
+  flex-shrink: 0;
+}
+.dlnn-tab-btn {
+  background: none; border: 1px solid transparent;
+  border-radius: var(--r4); color: var(--text3);
+  font-family: inherit; font-size: 9px;
+  padding: 4px 10px; cursor: pointer;
+  transition: var(--transition);
+}
+.dlnn-tab-btn:hover { color: var(--text2); border-color: var(--b1); }
+.dlnn-tab-btn.active { color: var(--green); border-color: rgba(0,255,136,.3); background: rgba(0,255,136,.06); }
+
+.dlnn-tab-pane {
+  flex: 1; overflow-y: auto; padding: 8px;
+}
+.dlnn-tab-hint { font-size: 9px; color: var(--text3); margin-bottom: 6px; }
+
+#dlnn-net-wrap { position: relative; width: 100%; height: calc(100% - 24px); }
+#dlnn-net-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+#dlnn-loss-wrap { position: relative; width: 100%; height: 150px; }
+#dlnn-loss-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dlnn-loss-btns { display: flex; gap: 4px; margin-bottom: 4px; }
+.dlnn-mode-btn {
+  background: none; border: 1px solid var(--b0);
+  border-radius: var(--r4); color: var(--text3);
+  font-family: inherit; font-size: 9px;
+  padding: 2px 10px; cursor: pointer;
+}
+.dlnn-mode-btn.active { border-color: rgba(0,255,136,.3); color: var(--green); }
+
+/* Gradient bars */
+.grad-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.grad-lbl { font-size: 9px; color: var(--text3); min-width: 18px; }
+.grad-track { flex: 1; position: relative; height: 12px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+.grad-fill { height: 100%; border-radius: 2px; transition: width .3s ease; }
+.grad-fill--g { background: linear-gradient(90deg,#0077cc,#00aaff); }
+.grad-fill--w { background: linear-gradient(90deg,#cc5500,#ff8800); }
+.grad-val { position: absolute; right: 3px; top: 0; font-size: 8px; line-height: 12px; color: #fff; }
+

@@ -33,29 +33,36 @@ window._gptEngine = null;
 // ── Mode switching ─────────────────────────────────────────────
 
 function setMode(mode) {
-  const mlpApp  = document.getElementById('app');
-  const gptApp  = document.getElementById('gpt-mode');
-  const mlpBtn  = document.getElementById('mode-mlp');
-  const gptBtn  = document.getElementById('mode-gpt');
-  const mlpStat = document.getElementById('mlp-stats');
-  const gptStat = document.getElementById('gpt-stats-hd');
+  const mlpApp   = document.getElementById('app');
+  const gptApp   = document.getElementById('gpt-mode');
+  const dlnnApp  = document.getElementById('dlnn-mode');
+  const mlpBtn   = document.getElementById('mode-mlp');
+  const gptBtn   = document.getElementById('mode-gpt');
+  const dlnnBtn  = document.getElementById('mode-dlnn');
+  const mlpStat  = document.getElementById('mlp-stats');
+  const gptStat  = document.getElementById('gpt-stats-hd');
+  const dlnnStat = document.getElementById('dlnn-stats-hd');
+
+  // hide all, clear all active
+  [mlpApp, gptApp, dlnnApp].forEach(el => el && (el.style.display = 'none'));
+  [mlpBtn, gptBtn, dlnnBtn].forEach(el => el && el.classList.remove('active'));
+  [mlpStat, gptStat, dlnnStat].forEach(el => el && (el.style.display = 'none'));
 
   if (mode === 'gpt') {
-    mlpApp.style.display  = 'none';
     gptApp.style.display  = 'flex';
-    mlpBtn.classList.remove('active');
     gptBtn.classList.add('active');
-    mlpStat.style.display = 'none';
     gptStat.style.display = '';
     if (!_gptLoaded) initGPT();
     else _resizeAll();
+  } else if (mode === 'dlnn') {
+    dlnnApp.style.display  = 'block';
+    dlnnBtn.classList.add('active');
+    dlnnStat.style.display = '';
+    if (typeof initDLNN === 'function') initDLNN();
   } else {
     mlpApp.style.display  = '';
-    gptApp.style.display  = 'none';
     mlpBtn.classList.add('active');
-    gptBtn.classList.remove('active');
     mlpStat.style.display = '';
-    gptStat.style.display = 'none';
   }
 }
 

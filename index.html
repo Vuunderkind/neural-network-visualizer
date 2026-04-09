@@ -39,8 +39,9 @@
     <div class="hd-right">
       <!-- Mode toggle -->
       <div class="mode-toggle">
-        <button class="mode-btn active" id="mode-mlp" onclick="setMode('mlp')">MLP</button>
-        <button class="mode-btn" id="mode-gpt" onclick="setMode('gpt')">GPT</button>
+        <button class="mode-btn active" id="mode-mlp"  onclick="setMode('mlp')">MLP</button>
+        <button class="mode-btn"        id="mode-gpt"  onclick="setMode('gpt')">GPT</button>
+        <button class="mode-btn"        id="mode-dlnn" onclick="setMode('dlnn')">DLNN</button>
       </div>
       <!-- MLP stats (shown in MLP mode) -->
       <div id="mlp-stats" class="hd-stats">
@@ -55,6 +56,14 @@
         <div class="stat-chip gpt-c">Vocab <span class="val" id="gpt-stat-vocab">—</span></div>
         <div class="stat-chip gpt-c">d_model <span class="val" id="gpt-stat-d">—</span></div>
         <div class="stat-chip gpt-c">Layers×Heads <span class="val" id="gpt-stat-lh">—</span></div>
+      </div>
+      <!-- DLNN stats (shown in DLNN mode) -->
+      <div id="dlnn-stats-hd" class="hd-stats" style="display:none">
+        <div class="stat-chip dlnn-c">Эпоха <span class="val" id="dlnn-epoch-val">—</span></div>
+        <div class="stat-chip dlnn-c">Loss <span class="val" id="dlnn-loss-val">—</span></div>
+        <div class="stat-chip dlnn-c">Acc <span class="val" id="dlnn-acc-val">—</span></div>
+        <div class="stat-chip dlnn-c">Val Loss <span class="val" id="dlnn-vloss-val">—</span></div>
+        <div class="stat-chip dlnn-c">Val Acc <span class="val" id="dlnn-vacc-val">—</span></div>
       </div>
       <div class="status-dot"></div>
     </div>
@@ -485,6 +494,164 @@
 
 </div><!-- /#gpt-mode -->
 
+<!-- ════════════════════════════════════════════════════
+     DLNN MODE — Deep Learning Neural Network Playground
+     ════════════════════════════════════════════════════ -->
+<div id="dlnn-mode" style="display:none">
+
+  <div id="dlnn-layout">
+
+    <!-- ── LEFT COLUMN: architecture builder + controls ── -->
+    <div id="dlnn-ctrl-col">
+
+      <!-- Dataset -->
+      <div class="dlnn-section">
+        <div class="dlnn-section-title">ДАТАСЕТ</div>
+        <select id="dlnn-dataset" class="dlnn-sel">
+          <option value="spiral">Спираль (multi-class)</option>
+          <option value="xor">XOR</option>
+          <option value="circles">Окружности</option>
+          <option value="moons">Луны</option>
+          <option value="gaussian">Гауссовые кластеры</option>
+          <option value="checkerboard">Шахматная доска</option>
+        </select>
+        <div class="dlnn-row">
+          <label>Шум</label>
+          <input id="dlnn-noise" type="range" min="0" max="0.5" step="0.01" value="0.1">
+          <span class="dlnn-rv" id="dlnn-noise-v">0.10</span>
+        </div>
+        <div class="dlnn-row" id="dlnn-nclasses-row">
+          <label>Классы</label>
+          <select id="dlnn-nclasses" class="dlnn-sel-sm">
+            <option value="2">2</option>
+            <option value="3" selected>3</option>
+            <option value="4">4</option>
+          </select>
+        </div>
+        <div class="dlnn-row">
+          <label>Точек</label>
+          <input id="dlnn-npts" type="range" min="100" max="1000" step="50" value="400">
+          <span class="dlnn-rv" id="dlnn-npts-v">400</span>
+        </div>
+      </div>
+
+      <!-- Architecture builder -->
+      <div class="dlnn-section">
+        <div class="dlnn-section-title">АРХИТЕКТУРА
+          <button class="dlnn-btn-sm" id="dlnn-add-layer-btn">+ слой</button>
+        </div>
+        <div class="dlnn-arch-fixed">Input (2)</div>
+        <div id="dlnn-layer-list"></div>
+        <div class="dlnn-arch-fixed" id="dlnn-output-lbl">Output (3)</div>
+      </div>
+
+      <!-- Training params -->
+      <div class="dlnn-section">
+        <div class="dlnn-section-title">ОБУЧЕНИЕ</div>
+        <div class="dlnn-row">
+          <label>LR</label>
+          <select id="dlnn-lr" class="dlnn-sel-sm">
+            <option value="0.1">0.1</option>
+            <option value="0.03">0.03</option>
+            <option value="0.01">0.01</option>
+            <option value="0.003" selected>0.003</option>
+            <option value="0.001">0.001</option>
+            <option value="0.0003">0.0003</option>
+          </select>
+        </div>
+        <div class="dlnn-row">
+          <label>Оптимизатор</label>
+          <select id="dlnn-opt" class="dlnn-sel-sm">
+            <option value="adam" selected>Adam</option>
+            <option value="sgd">SGD</option>
+          </select>
+        </div>
+        <div class="dlnn-row">
+          <label>Эпохи</label>
+          <input id="dlnn-epochs" type="range" min="50" max="2000" step="50" value="500">
+          <span class="dlnn-rv" id="dlnn-epochs-v">500</span>
+        </div>
+        <div class="dlnn-row">
+          <label>Батч</label>
+          <input id="dlnn-batch" type="range" min="8" max="256" step="8" value="32">
+          <span class="dlnn-rv" id="dlnn-batch-v">32</span>
+        </div>
+        <div class="dlnn-row">
+          <label>L2 (wd)</label>
+          <input id="dlnn-wd" type="range" min="0" max="0.1" step="0.001" value="0">
+          <span class="dlnn-rv" id="dlnn-wd-v">0.000</span>
+        </div>
+      </div>
+
+      <!-- Buttons -->
+      <div class="dlnn-btns">
+        <button id="dlnn-start-btn" class="dlnn-btn-primary">▶ ОБУЧИТЬ</button>
+        <button id="dlnn-stop-btn"  class="dlnn-btn-stop" disabled>■ СТОП</button>
+        <button id="dlnn-reset-btn" class="dlnn-btn-ghost">↺ СБРОС</button>
+      </div>
+
+      <!-- Status + progress -->
+      <div class="dlnn-status-wrap">
+        <div id="dlnn-status" class="dlnn-status-text"></div>
+        <div class="dlnn-prog-track"><div id="dlnn-progress" class="dlnn-prog-fill" style="width:0%"></div></div>
+      </div>
+
+    </div><!-- /#dlnn-ctrl-col -->
+
+    <!-- ── CENTER: Decision boundary ── -->
+    <div id="dlnn-center-col">
+      <div class="dlnn-panel-title">ГРАНИЦА РЕШЕНИЙ · ПРОСТРАНСТВО ПРИЗНАКОВ</div>
+      <div id="dlnn-boundary-wrap">
+        <canvas id="dlnn-boundary-canvas"></canvas>
+      </div>
+    </div>
+
+    <!-- ── RIGHT COLUMN: visualisations tabs ── -->
+    <div id="dlnn-right-col">
+
+      <div class="dlnn-tabs">
+        <button class="dlnn-tab-btn active" data-tab="network">🧠 СЕТЬ</button>
+        <button class="dlnn-tab-btn" data-tab="loss">📈 ПОТЕРИ</button>
+        <button class="dlnn-tab-btn" data-tab="grads">⚡ ГРАДИЕНТЫ</button>
+        <button class="dlnn-tab-btn" data-tab="weights">🔮 ВЕСА</button>
+      </div>
+
+      <!-- Network diagram -->
+      <div class="dlnn-tab-pane" data-tab="network" style="">
+        <div class="dlnn-tab-hint">Нейроны окрашены по активации · Рёбра по весам</div>
+        <div id="dlnn-net-wrap">
+          <canvas id="dlnn-net-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Loss chart -->
+      <div class="dlnn-tab-pane" data-tab="loss" style="display:none">
+        <div class="dlnn-tab-hint">Train/Val loss и точность по эпохам</div>
+        <div class="dlnn-loss-btns">
+          <button class="dlnn-mode-btn active" onclick="dlnnLossMode(this,'loss')">Loss</button>
+          <button class="dlnn-mode-btn" onclick="dlnnLossMode(this,'acc')">Accuracy</button>
+        </div>
+        <div id="dlnn-loss-wrap"><canvas id="dlnn-loss-canvas"></canvas></div>
+      </div>
+
+      <!-- Gradients -->
+      <div class="dlnn-tab-pane" data-tab="grads" style="display:none">
+        <div class="dlnn-tab-hint">Нормы градиентов (синий) и весов (оранжевый) по слоям</div>
+        <div id="dlnn-grad-bars"></div>
+      </div>
+
+      <!-- Weight heatmaps -->
+      <div class="dlnn-tab-pane" data-tab="weights" style="display:none">
+        <div class="dlnn-tab-hint">Тепловые карты матриц весов (синий = +, красный = −)</div>
+        <div id="dlnn-weight-heatmap"></div>
+      </div>
+
+    </div><!-- /#dlnn-right-col -->
+
+  </div><!-- /#dlnn-layout -->
+
+</div><!-- /#dlnn-mode -->
+
 <!-- Tooltip -->
 <div id="nn-tooltip"></div>
 
@@ -494,8 +661,10 @@
 <script src="js/vis.js"></script>
 <script src="js/gpt.js"></script>
 <script src="js/gpt_vis.js"></script>
+<script src="js/dlnn_vis.js"></script>
 <script src="js/app.js"></script>
 <script src="js/gpt_app.js"></script>
+<script src="js/dlnn_app.js"></script>
 
 </body>
 </html>
